@@ -1,5 +1,5 @@
 /* Room Rent Manager - offline service worker */
-var CACHE = 'rrm-v1.1.1-1';
+var CACHE = 'rrm-v2.0.0-1';
 var ASSETS = [
   './',
   './index.html',
