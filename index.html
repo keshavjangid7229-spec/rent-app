@@ -200,7 +200,7 @@ label.f span{display:block;font-size:12px;font-weight:650;color:#475467;margin-b
 (function(){
 'use strict';
 
-var BUILD = 'v2.0.0';
+var BUILD = 'v2.1.0';
 var BUILT_AT = '15-12-2026';
 var LS = 'rrm_v1';
 var SESSION_KEY = 'rrm_unlocked';
@@ -279,7 +279,10 @@ var I18N = {
     replaceLocal:'क्लाउड का डेटा इस फोन में आ जाएगा और मौजूदा डेटा बदल जाएगा। पक्का?',
     pushDone:'क्लाउड पर भेज दिया', pullDone:'क्लाउड से डेटा आ गया', cloudErr:'क्लाउड गड़बड़ी:',
     signInOk:'साइन इन हो गया', signOutOk:'डिस्कनेक्ट हो गया', notSignedIn:'पहले साइन इन करें',
-    peopleInRoom:'इस कमरे में'
+    peopleInRoom:'इस कमरे में', email:'ईमेल', aadhar:'आधार नंबर', aadharPhoto:'आधार कार्ड की फोटो',
+    photoPick:'फोटो चुनें', photoRemove:'फोटो हटाएँ', photoBig:'फोटो', photoSaved:'फोटो जुड़ गई',
+    photosNotSynced:'फोटो क्लाउड पर नहीं भेजी गई (साइज़ बड़ा) — बाकी डेटा भेज दिया गया।',
+    personDetails:'व्यक्ति की पूरी जानकारी', viewPhoto:'फोटो देखें', noPhoto:'कोई फोटो नहीं'
   },
   en: {
     app:'Room Rent Manager',
@@ -353,7 +356,10 @@ var I18N = {
     replaceLocal:'Cloud data will replace the data on this phone. Sure?',
     pushDone:'Sent to cloud', pullDone:'Data received from cloud', cloudErr:'Cloud error:',
     signInOk:'Signed in', signOutOk:'Disconnected', notSignedIn:'Sign in first',
-    peopleInRoom:'In this room'
+    peopleInRoom:'In this room', email:'Email', aadhar:'Aadhaar number', aadharPhoto:'Aadhaar card photo',
+    photoPick:'Choose photo', photoRemove:'Remove photo', photoBig:'Photo', photoSaved:'Photo added',
+    photosNotSynced:'Photos not sent to cloud (too large) — the rest of the data was sent.',
+    personDetails:'Full person details', viewPhoto:'View photo', noPhoto:'No photo'
   }
 };
 
@@ -428,6 +434,35 @@ function lastNMonths(n){
   return out;
 }
 function digits(s){ return String(s||'').replace(/[^0-9]/g,''); }
+/* photo ko chhota kar ke data URL banao (localStorage me jagah kam lage) */
+function compressImage(file, cb){
+  try{
+    var reader = new FileReader();
+    reader.onload = function(){
+      var img = new Image();
+      img.onload = function(){
+        var max = 520, w = img.width, h = img.height;
+        if(w >= h && w > max){ h = Math.round(h * max / w); w = max; }
+        else if(h > w && h > max){ w = Math.round(w * max / h); h = max; }
+        var c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        var ctx = c.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0,0,w,h);
+        ctx.drawImage(img, 0, 0, w, h);
+        var out = c.toDataURL('image/jpeg', 0.62);
+        cb(out.length > 220000 ? c.toDataURL('image/jpeg', 0.45) : out);
+      };
+      img.onerror = function(){ cb(null); };
+      img.src = reader.result;
+    };
+    reader.onerror = function(){ cb(null); };
+    reader.readAsDataURL(file);
+  }catch(e){ cb(null); }
+}
+function photoThumb(url, size){
+  if(!url) return '<span style="color:#98a2b3">'+esc(t('noPhoto'))+'</span>';
+  return '<img src="'+url+'" alt="photo" style="width:'+size+'px;height:'+size+'px;object-fit:cover;border-radius:8px;border:1px solid #e3e8ee;cursor:pointer" data-act="photo-view" data-id="'+url.slice(-40)+'">';
+}
 function waNumber(p){
   var d = digits(p);
   if(d.length === 10) d = '91'+d;
@@ -849,7 +884,14 @@ function roomDetail(roomId){
       '</tr></thead><tbody>';
     list.forEach(function(x){
       var d = tenantDue(x, mk);
-      h += '<tr><td><b>'+esc(x.name)+'</b>'+(x.phone?'<div style="font-size:11px;color:#667085">'+esc(x.phone)+'</div>':'')+'</td>'+
+      var aad = (x.aadhar||'').replace(/\s/g,'');
+      var aadMask = aad ? 'XXXX XXXX ' + aad.slice(-4) : '';
+      h += '<tr><td><div style="display:flex;gap:8px;align-items:center">'+
+        (x.photo ? '<img src="'+x.photo+'" data-act="photo-view" data-id="'+x.id+'" style="width:36px;height:36px;object-fit:cover;border-radius:8px;border:1px solid #e3e8ee;cursor:pointer;flex:none">' : '')+
+        '<div><b>'+esc(x.name)+'</b>'+
+        (x.phone?'<div style="font-size:11px;color:#667085">'+esc(x.phone)+'</div>':'')+
+        (aadMask?'<div style="font-size:10.5px;color:#98a2b3">'+esc(t('aadhar'))+': '+esc(aadMask)+'</div>':'')+
+        '</div></div></td>'+
         '<td class="num">'+money(x.rent)+'</td>'+
         '<td class="num" style="font-weight:700;color:'+(d>0.5?'#b42318':'#0f7a4d')+'">'+money(Math.max(0,d))+'</td>'+
         '<td><div class="row" style="gap:4px;flex-wrap:nowrap">'+
@@ -1285,7 +1327,7 @@ function ledgerHTML(ten){
 
 function tenantForm(ten, roomId){
   var isNew = !ten;
-  var x = ten || { name:'', phone:'', rent:0, from:todayISO(), to:'', deposit:0, idProof:'', note:'', roomId: roomId||'' };
+  var x = ten || { name:'', phone:'', email:'', aadhar:'', photo:'', rent:0, from:todayISO(), to:'', deposit:0, idProof:'', note:'', roomId: roomId||'' };
   var roomOpts = roomsSorted().map(function(r){
     var others = tenantsOfRoom(r.id).filter(function(y){ return !ten || y.id !== ten.id; });
     var sel = (x.roomId === r.id) ? ' selected' : '';
@@ -1306,6 +1348,13 @@ function tenantForm(ten, roomId){
     '<label class="f"><span>'+esc(t('fromDate'))+'</span><input class="inp" name="from" type="date" value="'+esc(x.from||todayISO())+'" required></label>'+
     '<label class="f"><span>'+esc(t('toDate'))+'</span><input class="inp" name="to" type="date" value="'+esc(x.to||'')+'"></label>'+
     '</div>'+
+    '<div class="two">'+
+    '<label class="f"><span>'+esc(t('email'))+'</span><input class="inp" name="email" type="email" inputmode="email" value="'+esc(x.email||'')+'" autocapitalize="off" autocorrect="off"></label>'+
+    '<label class="f"><span>'+esc(t('aadhar'))+'</span><input class="inp" name="aadhar" inputmode="numeric" value="'+esc(x.aadhar||'')+'" placeholder="XXXX XXXX XXXX"></label>'+
+    '</div>'+
+    '<label class="f"><span>'+esc(t('aadharPhoto'))+'</span>'+
+    '<input class="inp" type="file" id="tenPhoto" accept="image/*"></label>'+
+    '<div id="photoPrev"></div>'+
     '<label class="f"><span>'+esc(t('idProof'))+'</span><input class="inp" name="idProof" value="'+esc(x.idProof||'')+'" placeholder="Aadhaar / rent agreement"></label>'+
     '<label class="f"><span>'+esc(t('note'))+'</span><input class="inp" name="note" value="'+esc(x.note||'')+'"></label>'+
     (isNew?'':ledgerHTML(ten))+
@@ -1317,7 +1366,9 @@ function tenantForm(ten, roomId){
       name:String(fd.get('name')||'').trim(), phone:String(fd.get('phone')||'').trim(),
       roomId:String(fd.get('roomId')||''), rent:num(fd.get('rent')),
       deposit:num(fd.get('deposit')), from:String(fd.get('from')||''),
-      to:String(fd.get('to')||''), idProof:String(fd.get('idProof')||''), note:String(fd.get('note')||'')
+      to:String(fd.get('to')||''), idProof:String(fd.get('idProof')||''), note:String(fd.get('note')||''),
+      email:String(fd.get('email')||'').trim(), aadhar:String(fd.get('aadhar')||'').trim(),
+      photo:photoData
     };
     if(!data.name || !data.roomId || !data.from) return false;
     if(isNew){
@@ -1327,6 +1378,30 @@ function tenantForm(ten, roomId){
     }
     saveDB(); render();
   });
+
+  /* photo: chuno, chhota karo, dikhao */
+  var photoData = x.photo || '';
+  var prevEl = document.getElementById('photoPrev');
+  function drawPrev(){
+    if(!prevEl) return;
+    prevEl.innerHTML = photoData
+      ? '<div style="display:flex;gap:10px;align-items:center;margin:-4px 0 10px">'+
+        '<img src="'+photoData+'" style="width:66px;height:66px;object-fit:cover;border-radius:9px;border:1px solid #e3e8ee">'+
+        '<button type="button" class="btn sm danger" id="photoDel">'+esc(t('photoRemove'))+'</button></div>'
+      : '<div class="hint" style="margin:-4px 0 10px">'+esc(t('photoPick'))+' — '+esc(t('noPhoto'))+'</div>';
+    var del = document.getElementById('photoDel');
+    if(del) del.onclick = function(){ photoData = ''; drawPrev(); };
+  }
+  var fileEl = document.getElementById('tenPhoto');
+  if(fileEl) fileEl.addEventListener('change', function(){
+    var f = fileEl.files && fileEl.files[0];
+    if(!f) return;
+    compressImage(f, function(dataUrl){
+      if(dataUrl){ photoData = dataUrl; drawPrev(); }
+      else alert(t('photoPick'));
+    });
+  });
+  drawPrev();
 }
 
 function paymentForm(tenId){
@@ -1530,20 +1605,43 @@ function cloudPayload(){
   delete copy.settings.passAlt;
   return copy;
 }
+function stripPhotos(db){
+  (db.tenants || []).forEach(function(t){ delete t.photo; });
+  return db;
+}
 function cloudPush(){
   var cfg = cloudCfg();
   if(!cfg || !cfg.refreshToken) return Promise.reject(new Error(t('notSignedIn')));
-  return fbToken(cfg).then(function(tok){
+  var payload = cloudPayload();
+  var dropped = false;
+  if(JSON.stringify(payload).length > 700000){ payload = stripPhotos(payload); dropped = true; }
+
+  function send(db, tok){
     return fetch(fbDocUrl(cfg), { method:'PATCH',
       headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + tok },
       body: JSON.stringify({ fields:{
-        data:{ stringValue: JSON.stringify(cloudPayload()) },
+        data:{ stringValue: JSON.stringify(db) },
         updatedAt:{ integerValue: String(Date.now()) }
       }})});
-  }).then(function(r){
-    if(!r.ok) return r.text().then(function(x){ throw new Error(x.slice(0,160)); });
+  }
+  return fbToken(cfg).then(function(tok){
+    return send(payload, tok).then(function(r){
+      if(r.ok) return r;
+      return r.text().then(function(x){
+        if(!dropped){
+          /* shayad photos ki wajah se size bada tha — bina photo dobara bhejo */
+          dropped = true;
+          return send(stripPhotos(cloudPayload()), tok).then(function(r2){
+            if(r2.ok) return r2;
+            return r2.text().then(function(y){ throw new Error(y.slice(0,160)); });
+          });
+        }
+        throw new Error(x.slice(0,160));
+      });
+    });
+  }).then(function(){
     cfg.lastPush = Date.now(); saveDB();
-    cloudSetStatus(t('pushDone') + ' · ' + timeNow());
+    cloudSetStatus(t('pushDone') + ' · ' + timeNow() + (dropped ? ' · ' + t('photosNotSynced') : ''));
     return true;
   });
 }
@@ -1682,6 +1780,18 @@ document.addEventListener('click', function(e){
   }
   if(act === 'bulk-rent'){ bulkRentForm(); return; }
   if(act === 'room-open'){ roomDetail(id); return; }
+  if(act === 'photo-view'){
+    var pten = tenantById(id);
+    if(pten && pten.photo){
+      openModal(t('photoBig')+' · '+pten.name,
+        '<div style="text-align:center"><img src="'+pten.photo+'" alt="photo" style="max-width:100%;border-radius:12px"></div>'+
+        '<div class="kv" style="margin-top:10px"><span>'+esc(t('aadhar'))+'</span><b>'+esc(pten.aadhar||'—')+'</b></div>'+
+        '<div class="kv"><span>'+esc(t('email'))+'</span><b>'+esc(pten.email||'—')+'</b></div>'+
+        '<div class="kv"><span>'+esc(t('phone'))+'</span><b>'+esc(pten.phone||'—')+'</b></div>',
+        null, null, true);
+    }
+    return;
+  }
   if(act === 'bill-new'){ billForm(null, el.getAttribute('data-room')); return; }
   if(act === 'bill-del'){
     if(!confirm(t('confirmDel'))) return;
