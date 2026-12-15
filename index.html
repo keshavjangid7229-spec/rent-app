@@ -1,0 +1,1641 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Room Rent Manager</title>
+<meta name="description" content="Building ke kamre, kiriyaedar, kiraya, bhugtan aur kharcha manage karne ka app">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f766e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rent Manager">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+:root{
+  --bg:#f2f5f7; --card:#ffffff; --ink:#0f1a20; --muted:#667085; --line:#e3e8ee;
+  --brand:#0f766e; --brand-dark:#0b5d57; --brand-soft:#e6f4f1;
+  --ok:#0f7a4d; --ok-soft:#e4f6ec; --warn:#a8620a; --warn-soft:#fdf1dc;
+  --bad:#b42318; --bad-soft:#fdeceb; --r:14px;
+  --shadow:0 1px 2px rgba(16,24,40,.06),0 4px 14px rgba(16,24,40,.05);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari","Nirmala UI",sans-serif;
+  background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45;
+  -webkit-text-size-adjust:100%;
+}
+h1,h2,h3,h4{margin:0;font-weight:650}
+button,input,select,textarea{font-family:inherit;font-size:15px}
+[hidden]{display:none !important}
+
+/* ---------- lock / setup ---------- */
+#lock{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;
+  background:linear-gradient(160deg,#0f766e 0%,#0b4f4a 55%,#08312e 100%)}
+.lockbox{width:100%;max-width:390px;background:#fff;border-radius:20px;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.lockbox h1{font-size:21px;margin-bottom:4px}
+.lockbox p.sub{color:var(--muted);margin:0 0 18px;font-size:13.5px}
+.lockicon{width:46px;height:46px;border-radius:13px;background:var(--brand-soft);color:var(--brand);
+  display:flex;align-items:center;justify-content:center;margin-bottom:14px}
+
+/* ---------- shell ---------- */
+.topbar{position:sticky;top:0;z-index:40;background:var(--brand);color:#fff;padding:10px 14px;
+  display:flex;align-items:center;gap:10px;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.topbar .bn{font-weight:650;font-size:16px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iconbtn{background:rgba(255,255,255,.15);border:0;color:#fff;border-radius:10px;padding:7px 10px;
+  font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.iconbtn:active{background:rgba(255,255,255,.3)}
+.tabs{position:sticky;top:0;z-index:30;background:#fff;border-bottom:1px solid var(--line);
+  display:flex;gap:2px;overflow-x:auto;padding:0 6px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{border:0;background:none;padding:12px 12px 10px;color:var(--muted);font-weight:600;font-size:13.5px;
+  cursor:pointer;white-space:nowrap;border-bottom:2.5px solid transparent}
+.tab.on{color:var(--brand);border-bottom-color:var(--brand)}
+.wrap{max-width:1080px;margin:0 auto;padding:14px 14px 60px}
+.warnbar{background:#fdf1dc;color:#8a4b08;border-bottom:1px solid #f2dcb4;padding:9px 14px;font-size:12.5px;font-weight:600;line-height:1.4}
+
+/* ---------- generic ---------- */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.sec{margin-bottom:16px}
+.sechead{display:flex;align-items:center;gap:8px;margin:0 2px 8px}
+.sechead h3{font-size:14.5px;flex:1}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(148px,1fr))}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 13px;box-shadow:var(--shadow)}
+.stat .k{font-size:11.5px;color:var(--muted);font-weight:600;letter-spacing:.2px;text-transform:none}
+.stat .v{font-size:20px;font-weight:700;margin-top:3px;letter-spacing:-.3px}
+.stat .s{font-size:11.5px;color:var(--muted);margin-top:1px}
+.stat.brand{background:var(--brand-soft);border-color:#cbe7e2}
+.stat.ok .v{color:var(--ok)} .stat.warn .v{color:var(--warn)} .stat.bad .v{color:var(--bad)}
+
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:8px 12px;
+  font-weight:600;font-size:13.5px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;
+  white-space:nowrap;text-decoration:none}
+.btn:active{transform:translateY(1px)}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.soft{background:var(--brand-soft);border-color:#cbe7e2;color:var(--brand-dark)}
+.btn.danger{color:var(--bad);border-color:#f3c9c5;background:var(--bad-soft)}
+.btn.sm{padding:5px 9px;font-size:12.5px;border-radius:8px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+table.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+.tblwrap{overflow-x:auto;border-radius:var(--r);border:1px solid var(--line);background:#fff;box-shadow:var(--shadow)}
+.tbl th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);
+  padding:9px 11px;background:#fafbfc;border-bottom:1px solid var(--line);white-space:nowrap;font-weight:700}
+.tbl td{padding:9px 11px;border-bottom:1px solid #f0f3f6;vertical-align:middle}
+.tbl tr:last-child td{border-bottom:0}
+.tbl td.num,.tbl th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tbl td.nw{white-space:nowrap}
+.tbl tfoot td{font-weight:700;background:#fafbfc;border-top:1px solid var(--line)}
+.empty{padding:26px 14px;text-align:center;color:var(--muted);font-size:13.5px}
+
+.badge{display:inline-block;padding:2.5px 8px;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.b-ok{background:var(--ok-soft);color:var(--ok)}
+.b-warn{background:var(--warn-soft);color:var(--warn)}
+.b-bad{background:var(--bad-soft);color:var(--bad)}
+.b-mut{background:#eef1f4;color:#566373}
+.b-brand{background:var(--brand-soft);color:var(--brand-dark)}
+
+/* room cards */
+.rooms{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.room{border:1px solid var(--line);border-radius:var(--r);background:#fff;padding:11px;box-shadow:var(--shadow);
+  display:flex;flex-direction:column;gap:6px;border-top:3px solid #cfd8e0}
+.room.occ{border-top-color:var(--brand)}
+.room.dueroom{border-top-color:var(--bad)}
+.room .rn{font-weight:700;font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.room .tn{font-size:13px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.room .meta{font-size:11.5px;color:var(--muted)}
+.room .acts{display:flex;gap:5px;flex-wrap:wrap;margin-top:2px}
+
+/* modal */
+#modal{position:fixed;inset:0;z-index:80;background:rgba(9,20,26,.5);display:none;align-items:flex-end;justify-content:center}
+#modal.open{display:flex}
+.sheet{background:#fff;width:100%;max-width:520px;max-height:92vh;display:flex;flex-direction:column;
+  border-radius:18px 18px 0 0;overflow:hidden}
+@media(min-width:560px){
+  #modal{align-items:center}
+  .sheet{border-radius:16px;max-height:88vh}
+}
+.sheet header{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.sheet header h3{flex:1;font-size:16px}
+.sheet .body{padding:14px 16px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.sheet footer{padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;background:#fafbfc}
+.xbtn{border:0;background:#eef1f4;border-radius:9px;width:32px;height:32px;font-size:17px;line-height:1;cursor:pointer;color:#475467}
+
+label.f{display:block;margin-bottom:11px}
+label.f span{display:block;font-size:12px;font-weight:650;color:#475467;margin-bottom:4px}
+.inp{width:100%;border:1px solid #d3dbe3;border-radius:10px;padding:9px 11px;background:#fff;color:var(--ink)}
+.inp:focus{outline:2px solid #9fd3cc;outline-offset:0;border-color:var(--brand)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hint{font-size:11.5px;color:var(--muted);margin-top:-6px;margin-bottom:10px}
+.err{background:var(--bad-soft);color:var(--bad);border-radius:9px;padding:8px 10px;font-size:13px;margin-bottom:10px}
+
+.foot{text-align:center;color:#8a94a3;font-size:11px;padding:14px 0 4px}
+.split{display:grid;gap:12px;grid-template-columns:1fr}
+@media(min-width:760px){.split.two-col{grid-template-columns:1fr 1fr}}
+.kv{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed #e8ecf0;font-size:13.5px}
+.kv:last-child{border-bottom:0}
+.kv b{font-variant-numeric:tabular-nums}
+.pillbar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:600;cursor:pointer;color:#475467}
+.chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
+@media print{
+  .topbar,.tabs,.btn,.iconbtn,.foot{display:none !important}
+  body{background:#fff}
+  .wrap{padding:0}
+  .card,.stat,.tblwrap{box-shadow:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ LOCK / SETUP ============ -->
+<div id="lock">
+  <div class="lockbox">
+    <div class="lockicon">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+    </div>
+    <div id="lockBody"></div>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="app" hidden>
+  <div class="topbar">
+    <div class="bn" id="bname">Room Rent Manager</div>
+    <button class="iconbtn" id="installBtn" hidden>Install</button>
+    <button class="iconbtn" data-act="lang" id="langBtn">EN</button>
+    <button class="iconbtn" data-act="lock" id="lockBtn">Lock</button>
+  </div>
+  <div id="storageWarn" class="warnbar" hidden></div>
+  <div class="tabs" id="tabs"></div>
+  <div class="wrap" id="view"></div>
+  <div class="foot" id="foot"></div>
+</div>
+
+<!-- ============ MODAL ============ -->
+<div id="modal">
+  <div class="sheet">
+    <header><h3 id="modalTitle"></h3><button class="xbtn" data-act="modal-close">✕</button></header>
+    <div class="body" id="modalBody"></div>
+    <footer>
+      <button class="btn" data-act="modal-close" id="modalCancel">Cancel</button>
+      <button class="btn pri" type="submit" form="mform" id="modalSave">Save</button>
+    </footer>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+var BUILD = 'v1.1.0';
+var BUILT_AT = '15-12-2026';
+var LS = 'rrm_v1';
+var SESSION_KEY = 'rrm_unlocked';
+
+/* ============================ i18n ============================ */
+var I18N = {
+  hi: {
+    app:'रूम किराया मैनेजर',
+    dash:'डैशबोर्ड', rooms:'कमरे', tenants:'किरायेदार', payments:'भुगतान',
+    expenses:'खर्च', reports:'रिपोर्ट', settings:'सेटिंग',
+    lock:'लॉक', unlock:'खोलें', save:'सेव करें', cancel:'रद्द', del:'हटाएँ', edit:'बदलें',
+    add:'जोड़ें', close:'बंद करें', total:'कुल', name:'नाम', phone:'मोबाइल', room:'कमरा',
+    rent:'किराया', amount:'रकम', date:'तारीख', month:'महीना', mode:'भुगतान का तरीका',
+    note:'नोट', status:'स्थिति', action:'कार्य', floor:'मंज़िल', none:'—',
+    setupTitle:'ऐप सेट करें', setupSub:'पहली बार इस्तेमाल कर रहे हैं — एक पासवर्ड बनाएँ। यह पासवर्ड ही आपका डेटा खोलेगा।',
+    buildingName:'बिल्डिंग का नाम', password:'पासवर्ड', confirmPass:'पासवर्ड दोबारा',
+    createApp:'ऐप बनाएँ', passShort:'पासवर्ड कम से कम 4 अक्षर का हो', passMismatch:'दोनों पासवर्ड एक जैसे नहीं हैं',
+    lockSub:'जारी रखने के लिए पासवर्ड डालें', wrongPass:'पासवर्ड गलत है', unlockBtn:'खोलें',
+    totalRooms:'कुल कमरे', occupied:'भरे हुए', vacant:'खाली',
+    monthRent:'इस महीने का किराया', received:'मिला', due:'बाकी', outstanding:'कुल बकाया (पुराना मिलाकर)',
+    monthExpense:'इस महीने का खर्च', netProfit:'शुद्ध (मिला − खर्च)',
+    dueList:'इस महीने बाकी किराया', recentPayments:'हाल के भुगतान',
+    allPaid:'इस महीने सबका किराया मिल गया है',
+    noPayYet:'अभी कोई भुगतान दर्ज नहीं है',
+    addRoom:'कमरा जोड़ें', editRoom:'कमरा बदलें', roomNo:'कमरा नंबर', stdRent:'स्टैंडर्ड किराया',
+    addTenant:'किरायेदार जोड़ें', editTenant:'किरायेदार बदलें', tenantName:'किरायेदार का नाम',
+    fromDate:'किराया शुरू (तारीख)', toDate:'किराया अंत (तारीख)', deposit:'डिपॉज़िट',
+    idProof:'आईडी / दस्तावेज़', active:'रह रहा है', vacated:'खाली हुआ',
+    vacate:'कमरा खाली करें', vacateOn:'किस तारीख को खाली किया', renew:'एग्रीमेंट खत्म — नवीनीकरण करें',
+    addPayment:'भुगतान दर्ज करें', payMonth:'किस महीने का किराया', paidNow:'जमा रकम',
+    payShort:'जमा', waShort:'रिमाइंडर',
+    cash:'नकद', upi:'UPI', online:'ऑनलाइन / बैंक', cheque:'चेक', card:'कार्ड',
+    allTenants:'सभी किरायेदार', allModes:'सभी तरीके', allCats:'सभी खर्च',
+    addExpense:'खर्च जोड़ें', expenseCat:'खर्च का प्रकार', catElec:'बिजली', catWater:'पानी',
+    catRepair:'मरम्मत', catPaint:'पुताई', catSalary:'स्टाफ / सफाई', catTax:'हाउस टैक्स',
+    catNet:'इंटरनेट / केबल', catOther:'अन्य',
+    paid:'मिल गया', partial:'कुछ मिला', unpaid:'बाकी', freeRoom:'खाली',
+    monthReport:'महीने की रिपोर्ट', income:'आमदनी (किराया)', byMode:'तरीके से आमदनी',
+    byCat:'खर्च का ब्यौरा', net:'शुद्ध लाभ', expected:'अनुमानित किराया',
+    last12:'पिछले 12 महीने', exportCsv:'CSV डाउनलोड', print:'प्रिंट / PDF',
+    settingsTitle:'सेटिंग', langLabel:'भाषा', changePass:'पासवर्ड बदलें',
+    newPass:'नया पासवर्ड', backup:'बैकअप (डेटा फाइल)', backupHint:'यह फाइल सुरक्षित रखें — मोबाइल बदलने पर इसे फिर से खोल सकते हैं।',
+    download:'डाउनलोड', restore:'बैकअप से वापस लाएँ', restoreHint:'पुरानी बैकअप फाइल चुनें — मौजूदा डेटा बदल जाएगा।',
+    reset:'सारा डेटा मिटाएँ', resetWarn:'पक्का? सारा डेटा हमेशा के लिए मिट जाएगा।',
+    saved:'सेव हो गया', confirmDel:'पक्का हटाना है?',
+    tenantSince:'किरायेदार से', monthsDue:'महीने बाकी', emptyTenants:'अभी कोई किरायेदार नहीं जोड़ा',
+    emptyRooms:'कोई कमरा नहीं', emptyPay:'इस महीने का कोई भुगतान नहीं', emptyExp:'इस महीने का कोई खर्च नहीं',
+    bulkRent:'सब कमरों का किराया सेट करें', apply:'लगाएँ', totalExpense:'कुल खर्च',
+    reminder:'रिमाइंडर भेजें', call:'कॉल', summary:'सारांश', details:'ब्यौरा',
+    roomOf:'कमरा', monthsTotal:'कुल महीने', collectedAll:'अब तक मिला', dueAll:'अब तक बाकी',
+    passwordHint:'नोट: पासवर्ड सिर्फ इस डिवाइस में सुरक्षा के लिए है।', langSaved:'भाषा बदल गई',
+    forgot:'पासवर्ड भूल गए?', forgotTitle:'नया पासवर्ड बनाएँ',
+    forgotText:'आपका डेटा इसी फ़ाइल में सुरक्षित है (encrypt नहीं है), इसलिए नया पासवर्ड बनाकर वही डेटा खोल सकते हैं।',
+    setNewPass:'नया पासवर्ड सेट करें', back:'वापस', eraseAll:'डेटा मिटाकर नए सिरे से शुरू करें',
+    showPass:'दिखाएँ', hidePass:'छिपाएँ',
+    skipPass:'बिना पासवर्ड शुरू करें', removePass:'पासवर्ड हटा दें (बिना पासवर्ड खोलें)',
+    passOff:'इस समय पासवर्ड बंद है — ऐप बिना पासवर्ड खुलता है। नीचे नया पासवर्ड सेट करके लगा सकते हैं।',
+    working:'रुकिए…', errGeneric:'गड़बड़ हुई:', diag:'स्थिति',
+    passTrimHint:'पासवर्ड में आगे-पीछे स्पेस न डालें। capital/small अक्षर का ध्यान रखें।',
+    storageWarn:'ध्यान दें: इस ब्राउज़र में डेटा सेव नहीं हो पा रहा। फ़ाइल को Chrome में खोलें (सामान्य टैब में, incognito में नहीं)। काम चलेगा, पर ब्राउज़र बंद होने पर डेटा मिट जाएगा।',
+    waMsg:'नमस्ते {name} जी, {month} का किराया ₹{amt} बाकी है (कमरा {room}). कृपया भुगतान कर दें। — {b}',
+    noData:'कोई प्रविष्टि नहीं', paidTotal:'कुल जमा'
+  },
+  en: {
+    app:'Room Rent Manager',
+    dash:'Dashboard', rooms:'Rooms', tenants:'Tenants', payments:'Payments',
+    expenses:'Expenses', reports:'Reports', settings:'Settings',
+    lock:'Lock', unlock:'Unlock', save:'Save', cancel:'Cancel', del:'Delete', edit:'Edit',
+    add:'Add', close:'Close', total:'Total', name:'Name', phone:'Phone', room:'Room',
+    rent:'Rent', amount:'Amount', date:'Date', month:'Month', mode:'Payment mode',
+    note:'Note', status:'Status', action:'Action', floor:'Floor', none:'—',
+    setupTitle:'Set up the app', setupSub:'First time here — create a password. This password unlocks your data.',
+    buildingName:'Building name', password:'Password', confirmPass:'Confirm password',
+    createApp:'Create app', passShort:'Password must be at least 4 characters', passMismatch:'Passwords do not match',
+    lockSub:'Enter password to continue', wrongPass:'Wrong password', unlockBtn:'Unlock',
+    totalRooms:'Total rooms', occupied:'Occupied', vacant:'Vacant',
+    monthRent:'This month rent', received:'Received', due:'Due', outstanding:'Total outstanding (all time)',
+    monthExpense:'This month expenses', netProfit:'Net (received − expenses)',
+    dueList:'Rent due this month', recentPayments:'Recent payments',
+    allPaid:'Everyone has paid this month',
+    noPayYet:'No payments recorded yet',
+    addRoom:'Add room', editRoom:'Edit room', roomNo:'Room number', stdRent:'Standard rent',
+    addTenant:'Add tenant', editTenant:'Edit tenant', tenantName:'Tenant name',
+    fromDate:'Rent from (date)', toDate:'Rent till (date)', deposit:'Deposit',
+    idProof:'ID / documents', active:'Living', vacated:'Vacated',
+    vacate:'Vacate room', vacateOn:'Vacated on', renew:'Agreement over — renew',
+    addPayment:'Record payment', payMonth:'Rent for month', paidNow:'Amount received',
+    payShort:'Pay', waShort:'Remind',
+    cash:'Cash', upi:'UPI', online:'Online / bank', cheque:'Cheque', card:'Card',
+    allTenants:'All tenants', allModes:'All modes', allCats:'All categories',
+    addExpense:'Add expense', expenseCat:'Expense category', catElec:'Electricity', catWater:'Water',
+    catRepair:'Repair', catPaint:'Paint', catSalary:'Staff / cleaning', catTax:'House tax',
+    catNet:'Internet / cable', catOther:'Other',
+    paid:'Paid', partial:'Partial', unpaid:'Due', freeRoom:'Vacant',
+    monthReport:'Monthly report', income:'Income (rent)', byMode:'Income by mode',
+    byCat:'Expense breakdown', net:'Net profit', expected:'Expected rent',
+    last12:'Last 12 months', exportCsv:'Download CSV', print:'Print / PDF',
+    settingsTitle:'Settings', langLabel:'Language', changePass:'Change password',
+    newPass:'New password', backup:'Backup (data file)', backupHint:'Keep this file safe — use it to restore on a new phone.',
+    download:'Download', restore:'Restore from backup', restoreHint:'Pick a backup file — current data will be replaced.',
+    reset:'Erase all data', resetWarn:'Sure? All data will be permanently deleted.',
+    saved:'Saved', confirmDel:'Delete this?',
+    tenantSince:'Tenant since', monthsDue:'months due', emptyTenants:'No tenants added yet',
+    emptyRooms:'No rooms', emptyPay:'No payments this month', emptyExp:'No expenses this month',
+    bulkRent:'Set rent for all rooms', apply:'Apply', totalExpense:'Total expenses',
+    reminder:'Send reminder', call:'Call', summary:'Summary', details:'Details',
+    roomOf:'Room', monthsTotal:'Total months', collectedAll:'Collected so far', dueAll:'Outstanding',
+    passwordHint:'Note: the password is local protection for this device only.', langSaved:'Language changed',
+    forgot:'Forgot password?', forgotTitle:'Create a new password',
+    forgotText:'Your data is stored in this file itself (not encrypted), so you can set a new password and open the same data.',
+    setNewPass:'Set new password', back:'Back', eraseAll:'Erase data and start fresh',
+    showPass:'Show', hidePass:'Hide',
+    skipPass:'Start without password', removePass:'Remove password (open without it)',
+    passOff:'Password is currently off — the app opens without it. Set a new password below to turn it on.',
+    working:'Please wait…', errGeneric:'Something went wrong:', diag:'Status',
+    passTrimHint:'Do not add spaces before or after the password. Mind capital/small letters.',
+    storageWarn:'Heads up: this browser is not saving data. Open the file in Chrome (normal tab, not incognito). You can still work, but data will be lost when the browser closes.',
+    waMsg:'Hello {name}, rent of ₹{amt} for {month} is pending (room {room}). Kindly pay. — {b}',
+    noData:'No entries', paidTotal:'Total received'
+  }
+};
+
+var LANG = 'hi';
+function t(k){
+  var d = I18N[LANG] || I18N.hi;
+  var v = d[k];
+  if(v === undefined) v = I18N.en[k];
+  if(v === undefined) v = k;
+  if(arguments.length > 1){
+    for(var i=1;i<arguments.length;i++){
+      v = v.replace('{'+(i-1)+'}', arguments[i]);
+    }
+  }
+  return v;
+}
+
+/* ============================ utils ============================ */
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function esc(s){
+  return String(s==null?'':s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function num(v){ var n = parseFloat(String(v).replace(/[^0-9.\-]/g,'')); return isFinite(n) ? n : 0; }
+function money(n){
+  var v = Math.round(num(n));
+  var neg = v < 0; v = Math.abs(v);
+  var s = v.toLocaleString('en-IN');
+  return (neg?'−₹':'₹') + s;
+}
+function pad2(n){ return (n<10?'0':'')+n; }
+function todayISO(){
+  var d = new Date();
+  return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+}
+function monthKey(d){ return d.getFullYear()+'-'+pad2(d.getMonth()+1); }
+function mkOf(dateStr){ return (dateStr||'').slice(0,7); }
+function curMonth(){ return monthKey(new Date()); }
+var MONTHS_HI = ['जनवरी','फ़रवरी','मार्च','अप्रैल','मई','जून','जुलाई','अगस्त','सितंबर','अक्टूबर','नवंबर','दिसंबर'];
+var MONTHS_EN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function monthLabel(mk){
+  if(!mk) return t('none');
+  var p = mk.split('-'), y = p[0], m = parseInt(p[1],10);
+  if(!m || m<1 || m>12) return mk;
+  return (LANG==='hi' ? MONTHS_HI[m-1] : MONTHS_EN[m-1]) + ' ' + y;
+}
+function dateLabel(d){
+  if(!d) return t('none');
+  var p = d.split('-');
+  if(p.length!==3) return d;
+  return p[2]+'-'+p[1]+'-'+p[0];
+}
+function monthsBetween(fromKey, toKey){
+  var out = [], p1 = fromKey.split('-'), p2 = toKey.split('-');
+  var y = +p1[0], m = +p1[1], ey = +p2[0], em = +p2[1], guard = 0;
+  while((y < ey || (y === ey && m <= em)) && guard++ < 600){
+    out.push(y+'-'+pad2(m));
+    m++; if(m>12){ m=1; y++; }
+  }
+  return out;
+}
+function addMonths(mk, n){
+  var p = mk.split('-'), y = +p[0], m = +p[1] + n;
+  while(m > 12){ m -= 12; y++; }
+  while(m < 1){ m += 12; y--; }
+  return y+'-'+pad2(m);
+}
+function lastNMonths(n){
+  var out = [], base = curMonth();
+  for(var i=n-1;i>=0;i--) out.push(addMonths(base, -i));
+  return out;
+}
+function digits(s){ return String(s||'').replace(/[^0-9]/g,''); }
+function waNumber(p){
+  var d = digits(p);
+  if(d.length === 10) d = '91'+d;
+  return d;
+}
+
+/* ============================ storage ============================ */
+var DB = null;
+var TAB = 'dash';
+var UI = { payMonth: curMonth(), payTenant:'', payMode:'', expMonth: curMonth(), expCat:'',
+           repMonth: curMonth(), tenFilter:'all' };
+
+function defaultDB(building){
+  var rooms = [];
+  for(var i=1;i<=20;i++){
+    rooms.push({ id:'r'+i, no:String(i), floor:String(Math.ceil(i/5)), rent:0, note:'' });
+  }
+  return {
+    ver:1,
+    rooms: rooms,
+    tenants: [],
+    payments: [],
+    expenses: [],
+    settings: { pass:'', lang:'hi', building: building || 'Meri Building' }
+  };
+}
+function loadDB(){
+  try{
+    var raw = localStorage.getItem(LS);
+    if(!raw) return null;
+    var d = JSON.parse(raw);
+    if(!d || !d.rooms) return null;
+    d.tenants = d.tenants || []; d.payments = d.payments || []; d.expenses = d.expenses || [];
+    d.settings = d.settings || { pass:'', lang:'hi', building:'Meri Building' };
+    return d;
+  }catch(e){ return null; }
+}
+function saveDB(){
+  try{ localStorage.setItem(LS, JSON.stringify(DB)); }
+  catch(e){ showStorageWarn(); }
+}
+function storageAvailable(){
+  try{ localStorage.setItem('__rrm_probe','1'); localStorage.removeItem('__rrm_probe'); return true; }
+  catch(e){ return false; }
+}
+function showStorageWarn(){
+  var el = document.getElementById('storageWarn');
+  if(!el) return;
+  el.textContent = t('storageWarn');
+  el.hidden = false;
+}
+
+/* ============================ auth ============================ */
+function fallbackHash(str){
+  var h1 = 0x811c9dc5, h2 = 0x1000193, i, c;
+  for(i=0;i<str.length;i++){
+    c = str.charCodeAt(i);
+    h1 = ((h1 ^ c) * 16777619) >>> 0;
+    h2 = ((h2 + c * 31) ^ (h2 << 5)) >>> 0;
+  }
+  return 'fb' + h1.toString(16) + h2.toString(16) + str.length.toString(16);
+}
+function utf8Bytes(text){
+  if(typeof TextEncoder !== 'undefined'){
+    try{ return new TextEncoder().encode(text); }catch(e){}
+  }
+  var enc = unescape(encodeURIComponent(text));
+  var arr = new Uint8Array(enc.length);
+  for(var i=0;i<enc.length;i++) arr[i] = enc.charCodeAt(i);
+  return arr;
+}
+function toHex2(n){ return ('0' + n.toString(16)).slice(-2); }
+function hashPass(p){
+  var text = 'rrm|' + String(p == null ? '' : p);
+  try{
+    if(window.crypto && window.crypto.subtle && window.crypto.subtle.digest && window.isSecureContext){
+      return window.crypto.subtle.digest('SHA-256', utf8Bytes(text)).then(function(buf){
+        var arr = new Uint8Array(buf), out = '', i;
+        for(i=0;i<arr.length;i++) out += toHex2(arr[i]);
+        return 'sha' + out;
+      })['catch'](function(){ return fallbackHash(text); });
+    }
+  }catch(e){}
+  return Promise.resolve(fallbackHash(text));
+}
+/* Password ko dono tarikon se pehchane: sha (jahan crypto.subtle milta hai) aur
+   fallback hash (jahan nahi milta). Dono ek saath save karte hain, isliye file
+   kisi bhi browser me khule, wahi password chalta hai. */
+function storePass(clean){
+  var fb = fallbackHash('rrm|' + clean);
+  return hashPass(clean).then(function(h){
+    DB.settings.pass = h;
+    DB.settings.passAlt = fb;
+    saveDB();
+    return h;
+  });
+}
+function verifyPass(p){
+  var clean = String(p == null ? '' : p).trim();
+  if(!clean) return Promise.resolve({ ok:false, clean:clean });
+  var stored = DB.settings.pass, alt = DB.settings.passAlt;
+  var fb = fallbackHash('rrm|' + clean);
+  if(stored === fb || alt === fb) return Promise.resolve({ ok:true, clean:clean });
+  return hashPass(clean).then(function(sha){
+    return { ok:(stored === sha || alt === sha), clean:clean };
+  });
+}
+
+/* ============================ computations ============================ */
+function activeTenants(){
+  return DB.tenants.filter(function(x){ return x.active; });
+}
+function tenantOfRoom(roomId){
+  var list = activeTenants();
+  for(var i=0;i<list.length;i++){ if(list[i].roomId === roomId) return list[i]; }
+  return null;
+}
+function roomById(id){
+  for(var i=0;i<DB.rooms.length;i++){ if(DB.rooms[i].id === id) return DB.rooms[i]; }
+  return null;
+}
+function tenantById(id){
+  for(var i=0;i<DB.tenants.length;i++){ if(DB.tenants[i].id === id) return DB.tenants[i]; }
+  return null;
+}
+function billingMonths(ten){
+  if(!ten.from) return [];
+  var start = mkOf(ten.from);
+  var end;
+  if(ten.active){ end = curMonth(); }
+  else { end = mkOf(ten.vacatedOn) || mkOf(ten.to) || start; }
+  if(end < start) return [];
+  return monthsBetween(start, end);
+}
+function tenantExpected(ten, mk){
+  if(!mk) return billingMonths(ten).reduce(function(s){ return s + num(ten.rent); }, 0);
+  var list = billingMonths(ten);
+  return list.indexOf(mk) >= 0 ? num(ten.rent) : 0;
+}
+function tenantExpectedTotal(ten){
+  return billingMonths(ten).length * num(ten.rent);
+}
+function paymentsOf(tenId, mk){
+  return DB.payments.filter(function(p){
+    return p.tenantId === tenId && (mk === undefined || p.month === mk);
+  });
+}
+function tenantPaid(ten, mk){
+  return paymentsOf(ten.id, mk).reduce(function(s,p){ return s + num(p.amount); }, 0);
+}
+function tenantPaidTotal(ten){
+  return paymentsOf(ten.id).reduce(function(s,p){ return s + num(p.amount); }, 0);
+}
+function tenantDue(ten, mk){
+  return tenantExpected(ten, mk) - tenantPaid(ten, mk);
+}
+function tenantDueTotal(ten){
+  return tenantExpectedTotal(ten) - tenantPaidTotal(ten);
+}
+function totalOutstanding(){
+  return DB.tenants.reduce(function(s,x){ return s + Math.max(0, tenantDueTotal(x)); }, 0);
+}
+function paymentsInMonthByDate(mk){
+  return DB.payments.filter(function(p){ return mkOf(p.date) === mk; });
+}
+function expensesInMonth(mk){
+  return DB.expenses.filter(function(e){ return mkOf(e.date) === mk; });
+}
+function sumAmounts(arr){ return arr.reduce(function(s,x){ return s + num(x.amount); }, 0); }
+function statusOf(exp, paid){
+  if(exp <= 0) return 'none';
+  if(paid >= exp - 0.5) return 'paid';
+  if(paid > 0) return 'partial';
+  return 'unpaid';
+}
+function statusBadge(st){
+  if(st === 'paid') return '<span class="badge b-ok">'+esc(t('paid'))+'</span>';
+  if(st === 'partial') return '<span class="badge b-warn">'+esc(t('partial'))+'</span>';
+  if(st === 'unpaid') return '<span class="badge b-bad">'+esc(t('unpaid'))+'</span>';
+  return '<span class="badge b-mut">'+esc(t('none'))+'</span>';
+}
+function modeLabel(m){
+  var map = { cash:'cash', upi:'upi', online:'online', cheque:'cheque', card:'card' };
+  return t(map[m] || 'cash');
+}
+function catLabel(c){
+  var map = { elec:'catElec', water:'catWater', repair:'catRepair', paint:'catPaint',
+              salary:'catSalary', tax:'catTax', net:'catNet', other:'catOther' };
+  return t(map[c] || 'catOther');
+}
+
+/* ============================ modal ============================ */
+var modalSubmit = null;
+function openModal(title, bodyHTML, onSubmit, submitLabel){
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').innerHTML = bodyHTML;
+  document.getElementById('modalSave').textContent = submitLabel || t('save');
+  document.getElementById('modalCancel').textContent = t('cancel');
+  document.getElementById('modal').classList.add('open');
+  modalSubmit = onSubmit;
+  var first = document.querySelector('#modalBody input, #modalBody select, #modalBody textarea');
+  if(first && window.innerWidth > 560) setTimeout(function(){ try{ first.focus(); }catch(e){} }, 60);
+}
+function closeModal(){
+  document.getElementById('modal').classList.remove('open');
+  document.getElementById('modalBody').innerHTML = '';
+  modalSubmit = null;
+}
+
+/* ============================ views ============================ */
+function render(){
+  document.documentElement.lang = (LANG === 'hi' ? 'hi' : 'en');
+  document.getElementById('bname').textContent = DB.settings.building || t('app');
+  document.getElementById('langBtn').textContent = (LANG === 'hi' ? 'EN' : 'हिं');
+  document.getElementById('lockBtn').textContent = t('lock');
+  document.getElementById('foot').textContent = 'Room Rent Manager · ' + BUILD + ' · ' + BUILT_AT;
+
+  var tabs = ['dash','rooms','tenants','payments','expenses','reports','settings'];
+  document.getElementById('tabs').innerHTML = tabs.map(function(k){
+    return '<button class="tab'+(TAB===k?' on':'')+'" data-act="tab" data-tab="'+k+'">'+esc(t(k))+'</button>';
+  }).join('');
+
+  var fn = { dash: viewDash, rooms: viewRooms, tenants: viewTenants, payments: viewPayments,
+             expenses: viewExpenses, reports: viewReports, settings: viewSettings }[TAB];
+  document.getElementById('view').innerHTML = fn();
+}
+
+/* ---------- dashboard ---------- */
+function viewDash(){
+  var mk = curMonth();
+  var occ = activeTenants().length;
+  var rooms = DB.rooms.length;
+  var expected = DB.tenants.reduce(function(s,x){ return s + tenantExpected(x, mk); }, 0);
+  var recv = sumAmounts(paymentsInMonthByDate(mk));
+  var dueNow = Math.max(0, expected - recv);
+  var exp = sumAmounts(expensesInMonth(mk));
+  var out = totalOutstanding();
+
+  var h = '<div class="grid sec">';
+  h += stat(t('totalRooms'), rooms, t('vacant')+': '+(rooms-occ), '');
+  h += stat(t('occupied'), occ, t('vacant')+': '+(rooms-occ), 'ok');
+  h += stat(t('monthRent'), money(expected), monthLabel(mk), 'brand');
+  h += stat(t('received'), money(recv), t('due')+': '+money(dueNow), recv>0?'ok':'');
+  h += stat(t('outstanding'), money(out), '', out>0?'bad':'ok');
+  h += stat(t('monthExpense'), money(exp), '', exp>0?'warn':'');
+  h += stat(t('netProfit'), money(recv-exp), monthLabel(mk), (recv-exp)>=0?'ok':'bad');
+  h += '</div>';
+
+  // due list
+  var dueten = DB.tenants.filter(function(x){ return tenantDue(x, mk) > 0.5; });
+  h += '<div class="sec"><div class="sechead"><h3>'+esc(t('dueList'))+' · '+esc(monthLabel(mk))+'</h3></div>';
+  if(!dueten.length){
+    h += '<div class="card empty">'+esc(t('allPaid'))+'</div>';
+  } else {
+    h += '<div class="tblwrap"><table class="tbl"><thead><tr>'+
+      '<th>'+esc(t('name'))+'</th><th>'+esc(t('room'))+'</th>'+
+      '<th class="num">'+esc(t('rent'))+'</th><th class="num">'+esc(t('due'))+'</th>'+
+      '<th>'+esc(t('action'))+'</th></tr></thead><tbody>';
+    dueten.forEach(function(x){
+      var r = roomById(x.roomId);
+      h += '<tr>'+
+        '<td><b>'+esc(x.name)+'</b><div style="font-size:11.5px;color:#667085">'+esc(x.phone||'')+'</div></td>'+
+        '<td>'+esc(r?r.no:'—')+'</td>'+
+        '<td class="num">'+money(x.rent)+'</td>'+
+        '<td class="num" style="color:#b42318;font-weight:700">'+money(tenantDue(x,mk))+'</td>'+
+        '<td><div class="row" style="gap:5px">'+
+          '<button class="btn sm pri" data-act="pay-new" data-id="'+x.id+'">₹ '+esc(t('payShort'))+'</button>'+
+          (x.phone ? '<a class="btn sm" href="https://wa.me/'+waNumber(x.phone)+'?text='+encodeURIComponent(waText(x,mk,tenantDue(x,mk)))+'" target="_blank" rel="noopener">'+esc(t('waShort'))+'</a>' : '')+
+        '</div></td></tr>';
+    });
+    h += '</tbody></table></div>';
+  }
+  h += '</div>';
+
+  // recent payments
+  var rec = DB.payments.slice().sort(function(a,b){ return (b.date||'').localeCompare(a.date||''); }).slice(0,6);
+  h += '<div class="sec"><div class="sechead"><h3>'+esc(t('recentPayments'))+'</h3>'+
+       '<button class="btn sm" data-act="tab" data-tab="payments">'+esc(t('payments'))+'</button></div>';
+  if(!rec.length){
+    h += '<div class="card empty">'+esc(t('noPayYet'))+'</div>';
+  } else {
+    h += '<div class="tblwrap"><table class="tbl"><thead><tr><th>'+esc(t('date'))+'</th><th>'+esc(t('name'))+'</th>'+
+      '<th class="num">'+esc(t('amount'))+'</th><th>'+esc(t('mode'))+'</th><th>'+esc(t('payMonth'))+'</th></tr></thead><tbody>';
+    rec.forEach(function(p){
+      var tn = tenantById(p.tenantId);
+      h += '<tr><td class="nw">'+esc(dateLabel(p.date))+'</td><td>'+esc(tn?tn.name:'—')+'</td>'+
+        '<td class="num">'+money(p.amount)+'</td><td>'+esc(modeLabel(p.mode))+'</td>'+
+        '<td>'+esc(monthLabel(p.month))+'</td></tr>';
+    });
+    h += '</tbody></table></div>';
+  }
+  h += '</div>';
+  return h;
+}
+function stat(k, v, s, cls){
+  return '<div class="stat '+(cls||'')+'"><div class="k">'+esc(k)+'</div><div class="v">'+esc(v)+
+    '</div>'+(s?'<div class="s">'+esc(s)+'</div>':'')+'</div>';
+}
+function waText(ten, mk, amt){
+  return t('waMsg', ten.name, monthLabel(mk), Math.round(amt), (roomById(ten.roomId)||{}).no || '', DB.settings.building || '');
+}
+
+/* ---------- rooms ---------- */
+function viewRooms(){
+  var rooms = DB.rooms.slice().sort(function(a,b){
+    var na = parseFloat(a.no), nb = parseFloat(b.no);
+    if(!isNaN(na) && !isNaN(nb)) return na - nb;
+    return String(a.no).localeCompare(String(b.no));
+  });
+  var occ = activeTenants().length;
+  var h = '<div class="row sec" style="justify-content:space-between">'+
+    '<div style="font-size:13px;color:#667085">'+esc(t('occupied'))+': <b>'+occ+'</b> / '+rooms.length+'</div>'+
+    '<div class="row">'+
+      '<button class="btn sm" data-act="bulk-rent">'+esc(t('bulkRent'))+'</button>'+
+      '<button class="btn sm pri" data-act="room-new">+ '+esc(t('addRoom'))+'</button>'+
+    '</div></div>';
+
+  if(!rooms.length) return h + '<div class="card empty">'+esc(t('emptyRooms'))+'</div>';
+
+  h += '<div class="rooms">';
+  rooms.forEach(function(r){
+    var ten = tenantOfRoom(r.id);
+    var due = ten ? Math.max(0, tenantDueTotal(ten)) : 0;
+    var cls = ten ? (due > 0.5 ? 'dueroom' : 'occ') : '';
+    h += '<div class="room '+cls+'">';
+    h += '<div class="rn"><span>'+esc(t('roomOf'))+' '+esc(r.no)+'</span>'+
+         (ten ? '<span class="badge '+(due>0.5?'b-bad':'b-ok')+'">'+(due>0.5?money(due):esc(t('paid')))+'</span>'
+              : '<span class="badge b-mut">'+esc(t('freeRoom'))+'</span>')+'</div>';
+    h += '<div class="tn">'+(ten ? esc(ten.name) : '<span style="color:#98a2b3;font-weight:500">'+esc(t('vacant'))+'</span>')+'</div>';
+    h += '<div class="meta">'+esc(t('floor'))+' '+esc(r.floor||'—')+' · '+money(ten?ten.rent:r.rent)+'</div>';
+    if(ten && ten.phone) h += '<div class="meta">'+esc(ten.phone)+'</div>';
+    h += '<div class="acts">';
+    if(ten){
+      h += '<button class="btn sm" data-act="tenant-edit" data-id="'+ten.id+'">'+esc(t('details'))+'</button>';
+      h += '<button class="btn sm soft" data-act="pay-new" data-id="'+ten.id+'">₹ '+esc(t('payShort'))+'</button>';
+    } else {
+      h += '<button class="btn sm pri" data-act="tenant-new" data-room="'+r.id+'">+ '+esc(t('addTenant'))+'</button>';
+    }
+    h += '<button class="btn sm" data-act="room-edit" data-id="'+r.id+'">'+esc(t('edit'))+'</button>';
+    h += '</div></div>';
+  });
+  h += '</div>';
+  return h;
+}
+
+/* ---------- tenants ---------- */
+function viewTenants(){
+  var list = DB.tenants.slice();
+  if(UI.tenFilter === 'active') list = list.filter(function(x){ return x.active; });
+  if(UI.tenFilter === 'past') list = list.filter(function(x){ return !x.active; });
+  list.sort(function(a,b){ return (b.active?1:0)-(a.active?1:0) || String(a.name).localeCompare(String(b.name)); });
+
+  var h = '<div class="row sec" style="justify-content:space-between">'+
+    '<div class="pillbar" style="margin:0">'+
+      ['all','active','past'].map(function(k){
+        var lbl = k==='all' ? t('allTenants') : (k==='active' ? t('active') : t('vacated'));
+        return '<button class="chip'+(UI.tenFilter===k?' on':'')+'" data-act="ten-filter" data-v="'+k+'">'+esc(lbl)+'</button>';
+      }).join('')+
+    '</div>'+
+    '<button class="btn sm pri" data-act="tenant-new">+ '+esc(t('addTenant'))+'</button></div>';
+
+  if(!list.length) return h + '<div class="card empty">'+esc(t('emptyTenants'))+'</div>';
+
+  h += '<div class="tblwrap"><table class="tbl"><thead><tr>'+
+    '<th>'+esc(t('name'))+'</th><th>'+esc(t('room'))+'</th><th class="num">'+esc(t('rent'))+'</th>'+
+    '<th>'+esc(t('tenantSince'))+'</th><th>'+esc(t('toDate'))+'</th>'+
+    '<th class="num">'+esc(t('dueAll'))+'</th><th>'+esc(t('status'))+'</th><th></th></tr></thead><tbody>';
+  list.forEach(function(x){
+    var r = roomById(x.roomId);
+    var due = tenantDueTotal(x);
+    var overdue = x.active && x.to && x.to < todayISO();
+    h += '<tr>'+
+      '<td><b>'+esc(x.name)+'</b>'+(x.phone?'<div style="font-size:11.5px;color:#667085">'+esc(x.phone)+'</div>':'')+'</td>'+
+      '<td>'+esc(r?r.no:'—')+'</td>'+
+      '<td class="num">'+money(x.rent)+'</td>'+
+      '<td class="nw">'+esc(dateLabel(x.from))+'</td>'+
+      '<td>'+esc(x.to?dateLabel(x.to):'—')+(overdue?'<div><span class="badge b-warn">'+esc(t('renew'))+'</span></div>':'')+'</td>'+
+      '<td class="num" style="font-weight:700;color:'+(due>0.5?'#b42318':'#0f7a4d')+'">'+money(Math.max(0,due))+'</td>'+
+      '<td>'+(x.active?'<span class="badge b-ok">'+esc(t('active'))+'</span>':'<span class="badge b-mut">'+esc(t('vacated'))+'</span>')+'</td>'+
+      '<td><div class="row" style="gap:5px;flex-wrap:nowrap">'+
+        '<button class="btn sm" data-act="tenant-edit" data-id="'+x.id+'">'+esc(t('edit'))+'</button>'+
+        (x.active?'<button class="btn sm soft" data-act="pay-new" data-id="'+x.id+'">₹ '+esc(t('payShort'))+'</button>':'')+
+      '</div></td></tr>';
+  });
+  h += '</tbody></table></div>';
+  return h;
+}
+
+/* ---------- payments ---------- */
+function viewPayments(){
+  var list = DB.payments.slice();
+  if(UI.payMonth) list = list.filter(function(p){ return mkOf(p.date) === UI.payMonth; });
+  if(UI.payTenant) list = list.filter(function(p){ return p.tenantId === UI.payTenant; });
+  if(UI.payMode) list = list.filter(function(p){ return p.mode === UI.payMode; });
+  list.sort(function(a,b){ return (b.date||'').localeCompare(a.date||''); });
+  var tot = sumAmounts(list);
+  var cash = sumAmounts(list.filter(function(p){ return p.mode==='cash'; }));
+  var digi = tot - cash;
+
+  var h = '<div class="card sec" style="padding:12px"><div class="row">'+
+    '<label class="f" style="margin:0;min-width:150px"><span>'+esc(t('month'))+'</span>'+
+      '<input class="inp" type="month" value="'+esc(UI.payMonth)+'" data-ch="payMonth"></label>'+
+    '<label class="f" style="margin:0;min-width:150px"><span>'+esc(t('allTenants'))+'</span>'+
+      '<select class="inp" data-ch="payTenant"><option value="">'+esc(t('allTenants'))+'</option>'+
+      DB.tenants.map(function(x){ return '<option value="'+x.id+'"'+(UI.payTenant===x.id?' selected':'')+'>'+esc(x.name)+'</option>'; }).join('')+
+      '</select></label>'+
+    '<label class="f" style="margin:0;min-width:130px"><span>'+esc(t('mode'))+'</span>'+
+      '<select class="inp" data-ch="payMode"><option value="">'+esc(t('allModes'))+'</option>'+
+      ['cash','upi','online','cheque','card'].map(function(m){
+        return '<option value="'+m+'"'+(UI.payMode===m?' selected':'')+'>'+esc(modeLabel(m))+'</option>';
+      }).join('')+'</select></label>'+
+    '<div style="flex:1"></div>'+
+    '<button class="btn pri" data-act="pay-new">+ '+esc(t('addPayment'))+'</button>'+
+  '</div></div>';
+
+  h += '<div class="grid sec">'+
+    stat(t('paidTotal'), money(tot), monthLabel(UI.payMonth), 'ok')+
+    stat(t('cash'), money(cash), '', '')+
+    stat(t('online')+' + UPI', money(digi), '', 'brand')+
+  '</div>';
+
+  if(!list.length) return h + '<div class="card empty">'+esc(t('emptyPay'))+'</div>';
+
+  h += '<div class="tblwrap"><table class="tbl"><thead><tr>'+
+    '<th>'+esc(t('date'))+'</th><th>'+esc(t('name'))+'</th><th>'+esc(t('room'))+'</th>'+
+    '<th>'+esc(t('payMonth'))+'</th><th class="num">'+esc(t('amount'))+'</th><th>'+esc(t('mode'))+'</th>'+
+    '<th>'+esc(t('note'))+'</th><th></th></tr></thead><tbody>';
+  list.forEach(function(p){
+    var tn = tenantById(p.tenantId), r = tn ? roomById(tn.roomId) : null;
+    h += '<tr><td class="nw">'+esc(dateLabel(p.date))+'</td><td>'+esc(tn?tn.name:'—')+'</td><td>'+esc(r?r.no:'—')+'</td>'+
+      '<td>'+esc(monthLabel(p.month))+'</td><td class="num"><b>'+money(p.amount)+'</b></td>'+
+      '<td><span class="badge '+(p.mode==='cash'?'b-mut':'b-brand')+'">'+esc(modeLabel(p.mode))+'</span></td>'+
+      '<td style="font-size:12.5px;color:#667085">'+esc(p.note||'')+'</td>'+
+      '<td><button class="btn sm danger" data-act="pay-del" data-id="'+p.id+'">'+esc(t('del'))+'</button></td></tr>';
+  });
+  h += '</tbody><tfoot><tr><td colspan="4">'+esc(t('total'))+'</td><td class="num">'+money(tot)+
+       '</td><td colspan="3"></td></tr></tfoot></table></div>';
+  h += '<div class="row" style="margin-top:10px"><button class="btn sm" data-act="csv-pay">'+esc(t('exportCsv'))+'</button></div>';
+  return h;
+}
+
+/* ---------- expenses ---------- */
+function viewExpenses(){
+  var list = DB.expenses.slice();
+  if(UI.expMonth) list = list.filter(function(e){ return mkOf(e.date) === UI.expMonth; });
+  if(UI.expCat) list = list.filter(function(e){ return e.cat === UI.expCat; });
+  list.sort(function(a,b){ return (b.date||'').localeCompare(a.date||''); });
+  var tot = sumAmounts(list);
+
+  var h = '<div class="card sec" style="padding:12px"><div class="row">'+
+    '<label class="f" style="margin:0;min-width:150px"><span>'+esc(t('month'))+'</span>'+
+      '<input class="inp" type="month" value="'+esc(UI.expMonth)+'" data-ch="expMonth"></label>'+
+    '<label class="f" style="margin:0;min-width:160px"><span>'+esc(t('expenseCat'))+'</span>'+
+      '<select class="inp" data-ch="expCat"><option value="">'+esc(t('allCats'))+'</option>'+
+      ['elec','water','repair','paint','salary','tax','net','other'].map(function(c){
+        return '<option value="'+c+'"'+(UI.expCat===c?' selected':'')+'>'+esc(catLabel(c))+'</option>';
+      }).join('')+'</select></label>'+
+    '<div style="flex:1"></div>'+
+    '<button class="btn pri" data-act="exp-new">+ '+esc(t('addExpense'))+'</button>'+
+  '</div></div>';
+
+  h += '<div class="grid sec">'+stat(t('totalExpense'), money(tot), monthLabel(UI.expMonth), 'warn')+'</div>';
+
+  if(!list.length) return h + '<div class="card empty">'+esc(t('emptyExp'))+'</div>';
+
+  h += '<div class="tblwrap"><table class="tbl"><thead><tr>'+
+    '<th>'+esc(t('date'))+'</th><th>'+esc(t('expenseCat'))+'</th><th class="num">'+esc(t('amount'))+'</th>'+
+    '<th>'+esc(t('note'))+'</th><th></th></tr></thead><tbody>';
+  list.forEach(function(e){
+    h += '<tr><td class="nw">'+esc(dateLabel(e.date))+'</td><td>'+esc(catLabel(e.cat))+'</td>'+
+      '<td class="num"><b>'+money(e.amount)+'</b></td>'+
+      '<td style="font-size:12.5px;color:#667085">'+esc(e.note||'')+'</td>'+
+      '<td><button class="btn sm danger" data-act="exp-del" data-id="'+e.id+'">'+esc(t('del'))+'</button></td></tr>';
+  });
+  h += '</tbody><tfoot><tr><td colspan="2">'+esc(t('total'))+'</td><td class="num">'+money(tot)+'</td><td colspan="2"></td></tr></tfoot></table></div>';
+  h += '<div class="row" style="margin-top:10px"><button class="btn sm" data-act="csv-exp">'+esc(t('exportCsv'))+'</button></div>';
+  return h;
+}
+
+/* ---------- reports ---------- */
+function viewReports(){
+  var mk = UI.repMonth || curMonth();
+  var pays = paymentsInMonthByDate(mk);
+  var exps = expensesInMonth(mk);
+  var income = sumAmounts(pays);
+  var expTotal = sumAmounts(exps);
+  var expected = DB.tenants.reduce(function(s,x){ return s + tenantExpected(x, mk); }, 0);
+
+  var byMode = {};
+  pays.forEach(function(p){ byMode[p.mode] = (byMode[p.mode]||0) + num(p.amount); });
+  var byCat = {};
+  exps.forEach(function(e){ byCat[e.cat] = (byCat[e.cat]||0) + num(e.amount); });
+
+  var h = '<div class="card sec" style="padding:12px"><div class="row">'+
+    '<label class="f" style="margin:0;min-width:160px"><span>'+esc(t('monthReport'))+'</span>'+
+      '<input class="inp" type="month" value="'+esc(mk)+'" data-ch="repMonth"></label>'+
+    '<div style="flex:1"></div>'+
+    '<button class="btn sm" data-act="csv-rep">'+esc(t('exportCsv'))+'</button>'+
+    '<button class="btn sm" data-act="print">'+esc(t('print'))+'</button>'+
+  '</div></div>';
+
+  h += '<div class="grid sec">'+
+    stat(t('expected'), money(expected), monthLabel(mk), 'brand')+
+    stat(t('income'), money(income), monthLabel(mk), 'ok')+
+    stat(t('totalExpense'), money(expTotal), '', 'warn')+
+    stat(t('net'), money(income-expTotal), monthLabel(mk), (income-expTotal)>=0?'ok':'bad')+
+  '</div>';
+
+  h += '<div class="split two-col sec">';
+  h += '<div class="card" style="padding:12px"><div class="sechead"><h3>'+esc(t('byMode'))+'</h3></div>';
+  if(!Object.keys(byMode).length){ h += '<div class="empty" style="padding:14px">'+esc(t('noData'))+'</div>'; }
+  else {
+    ['cash','upi','online','cheque','card'].forEach(function(m){
+      if(byMode[m]) h += '<div class="kv"><span>'+esc(modeLabel(m))+'</span><b>'+money(byMode[m])+'</b></div>';
+    });
+    h += '<div class="kv"><span><b>'+esc(t('total'))+'</b></span><b>'+money(income)+'</b></div>';
+  }
+  h += '</div>';
+
+  h += '<div class="card" style="padding:12px"><div class="sechead"><h3>'+esc(t('byCat'))+'</h3></div>';
+  if(!Object.keys(byCat).length){ h += '<div class="empty" style="padding:14px">'+esc(t('noData'))+'</div>'; }
+  else {
+    Object.keys(byCat).forEach(function(c){
+      h += '<div class="kv"><span>'+esc(catLabel(c))+'</span><b>'+money(byCat[c])+'</b></div>';
+    });
+    h += '<div class="kv"><span><b>'+esc(t('total'))+'</b></span><b>'+money(expTotal)+'</b></div>';
+  }
+  h += '</div></div>';
+
+  // last 12 months
+  h += '<div class="sec"><div class="sechead"><h3>'+esc(t('last12'))+'</h3></div><div class="tblwrap">'+
+    '<table class="tbl"><thead><tr><th>'+esc(t('month'))+'</th><th class="num">'+esc(t('expected'))+
+    '</th><th class="num">'+esc(t('received'))+'</th><th class="num">'+esc(t('totalExpense'))+
+    '</th><th class="num">'+esc(t('net'))+'</th></tr></thead><tbody>';
+  lastNMonths(12).reverse().forEach(function(m){
+    var inc = sumAmounts(paymentsInMonthByDate(m));
+    var ex = sumAmounts(expensesInMonth(m));
+    var expt = DB.tenants.reduce(function(s,x){ return s + tenantExpected(x, m); }, 0);
+    var net = inc - ex;
+    h += '<tr><td>'+esc(monthLabel(m))+'</td><td class="num">'+money(expt)+'</td>'+
+      '<td class="num">'+money(inc)+'</td><td class="num">'+money(ex)+'</td>'+
+      '<td class="num" style="font-weight:700;color:'+(net>=0?'#0f7a4d':'#b42318')+'">'+money(net)+'</td></tr>';
+  });
+  h += '</tbody></table></div></div>';
+  return h;
+}
+
+/* ---------- settings ---------- */
+function viewSettings(){
+  var h = '<div class="sec"><div class="sechead"><h3>'+esc(t('settingsTitle'))+'</h3></div>'+
+    '<div class="card" style="padding:14px">'+
+    '<label class="f"><span>'+esc(t('buildingName'))+'</span>'+
+      '<input class="inp" id="setBuilding" value="'+esc(DB.settings.building||'')+'"></label>'+
+    '<label class="f"><span>'+esc(t('langLabel'))+'</span>'+
+      '<select class="inp" data-ch="lang"><option value="hi"'+(LANG==='hi'?' selected':'')+'>हिंदी</option>'+
+      '<option value="en"'+(LANG==='en'?' selected':'')+'>English</option></select></label>'+
+    '<button class="btn pri" data-act="save-settings">'+esc(t('save'))+'</button>'+
+    '</div></div>';
+
+  h += '<div class="sec"><div class="sechead"><h3>'+esc(t('changePass'))+'</h3></div>'+
+    '<div class="card" style="padding:14px"><form id="passForm">'+
+    '<label class="f"><span>'+esc(t('newPass'))+'</span><input class="inp" type="password" id="np1" autocomplete="new-password"></label>'+
+    '<label class="f"><span>'+esc(t('confirmPass'))+'</span><input class="inp" type="password" id="np2" autocomplete="new-password"></label>'+
+    '<button class="btn pri" type="submit">'+esc(t('changePass'))+'</button> '+
+    (DB.settings.pass ? '<button class="btn danger" type="button" data-act="pass-off">'+esc(t('removePass'))+'</button>' : '')+
+    '<div class="hint" style="margin-top:8px">'+esc(DB.settings.pass ? t('passwordHint') : t('passOff'))+'</div></form></div></div>';
+
+  h += '<div class="sec"><div class="sechead"><h3>'+esc(t('backup'))+'</h3></div>'+
+    '<div class="card" style="padding:14px">'+
+    '<div class="hint" style="margin:0 0 10px">'+esc(t('backupHint'))+'</div>'+
+    '<div class="row"><button class="btn pri" data-act="backup">'+esc(t('download'))+'</button>'+
+    '<button class="btn" data-act="restore">'+esc(t('restore'))+'</button>'+
+    '<button class="btn" data-act="csv-pay">'+esc(t('payments'))+' CSV</button>'+
+    '<button class="btn" data-act="csv-exp">'+esc(t('expenses'))+' CSV</button></div>'+
+    '<div class="hint" style="margin:10px 0 0">'+esc(t('restoreHint'))+'</div>'+
+    '<input type="file" id="restoreFile" accept="application/json,.json" hidden>'+
+    '</div></div>';
+
+  h += '<div class="sec"><div class="card" style="padding:14px">'+
+    '<div class="row" style="justify-content:space-between">'+
+    '<div><b style="color:#b42318">'+esc(t('reset'))+'</b></div>'+
+    '<button class="btn danger" data-act="reset">'+esc(t('reset'))+'</button></div></div></div>';
+
+  h += '<div class="foot">Room Rent Manager · '+BUILD+' · '+BUILT_AT+'</div>';
+  return h;
+}
+
+/* ============================ actions ============================ */
+function roomForm(room){
+  var isNew = !room;
+  var r = room || { no:'', floor:'', rent:0, note:'' };
+  var html = '<form id="mform">'+
+    '<label class="f"><span>'+esc(t('roomNo'))+'</span><input class="inp" name="no" value="'+esc(r.no)+'" required></label>'+
+    '<div class="two">'+
+    '<label class="f"><span>'+esc(t('floor'))+'</span><input class="inp" name="floor" value="'+esc(r.floor)+'"></label>'+
+    '<label class="f"><span>'+esc(t('stdRent'))+'</span><input class="inp" name="rent" type="number" inputmode="numeric" value="'+(r.rent||0)+'"></label>'+
+    '</div>'+
+    '<label class="f"><span>'+esc(t('note'))+'</span><input class="inp" name="note" value="'+esc(r.note||'')+'"></label>'+
+    (isNew?'':'<button type="button" class="btn danger" data-act="room-del" data-id="'+room.id+'">'+esc(t('del'))+'</button>')+
+    '</form>';
+  openModal(isNew ? t('addRoom') : t('editRoom'), html, function(fd){
+    var data = { no:String(fd.get('no')||'').trim(), floor:String(fd.get('floor')||'').trim(),
+                 rent:num(fd.get('rent')), note:String(fd.get('note')||'') };
+    if(!data.no){ return false; }
+    if(isNew){ DB.rooms.push({ id:uid(), no:data.no, floor:data.floor, rent:data.rent, note:data.note }); }
+    else { Object.assign(room, data); }
+    saveDB(); render();
+  });
+}
+
+
+function ledgerHTML(ten){
+  var ms = billingMonths(ten);
+  if(!ms.length) return '';
+  var rows = ms.map(function(m){
+    var e = tenantExpected(ten, m), pa = tenantPaid(ten, m), d = e - pa;
+    return '<tr><td class="nw">'+esc(monthLabel(m))+'</td><td class="num">'+money(e)+'</td>'+
+      '<td class="num">'+money(pa)+'</td>'+
+      '<td class="num" style="font-weight:700;color:'+(d>0.5?'#b42318':'#0f7a4d')+'">'+money(Math.max(0,d))+'</td></tr>';
+  }).join('');
+  return '<div style="margin-top:4px">'+
+    '<div style="font-size:12px;font-weight:700;color:#475467;margin-bottom:5px">'+esc(t('monthReport'))+'</div>'+
+    '<div class="tblwrap" style="max-height:210px;overflow:auto"><table class="tbl"><thead><tr>'+
+    '<th>'+esc(t('month'))+'</th><th class="num">'+esc(t('rent'))+'</th>'+
+    '<th class="num">'+esc(t('received'))+'</th><th class="num">'+esc(t('due'))+'</th>'+
+    '</tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+}
+
+function tenantForm(ten, roomId){
+  var isNew = !ten;
+  var x = ten || { name:'', phone:'', rent:0, from:todayISO(), to:'', deposit:0, idProof:'', note:'', roomId: roomId||'' };
+  var roomOpts = DB.rooms.slice().sort(function(a,b){ return parseFloat(a.no)-parseFloat(b.no); }).map(function(r){
+    var taken = tenantOfRoom(r.id);
+    var dis = (taken && (!ten || taken.id !== ten.id)) ? ' disabled' : '';
+    var sel = (x.roomId === r.id) ? ' selected' : '';
+    return '<option value="'+r.id+'"'+sel+dis+'>'+esc(t('roomOf')+' '+r.no)+(taken && (!ten||taken.id!==ten.id) ? ' — '+esc(taken.name) : '')+'</option>';
+  }).join('');
+
+  var html = '<form id="mform">'+
+    '<label class="f"><span>'+esc(t('tenantName'))+'</span><input class="inp" name="name" value="'+esc(x.name)+'" required></label>'+
+    '<div class="two">'+
+    '<label class="f"><span>'+esc(t('phone'))+'</span><input class="inp" name="phone" type="tel" inputmode="tel" value="'+esc(x.phone)+'" placeholder="98XXXXXXXX"></label>'+
+    '<label class="f"><span>'+esc(t('room'))+'</span><select class="inp" name="roomId" required>'+roomOpts+'</select></label>'+
+    '</div>'+
+    '<div class="two">'+
+    '<label class="f"><span>'+esc(t('rent'))+' / '+esc(t('month'))+'</span><input class="inp" name="rent" type="number" inputmode="numeric" value="'+(x.rent||0)+'" required></label>'+
+    '<label class="f"><span>'+esc(t('deposit'))+'</span><input class="inp" name="deposit" type="number" inputmode="numeric" value="'+(x.deposit||0)+'"></label>'+
+    '</div>'+
+    '<div class="two">'+
+    '<label class="f"><span>'+esc(t('fromDate'))+'</span><input class="inp" name="from" type="date" value="'+esc(x.from||todayISO())+'" required></label>'+
+    '<label class="f"><span>'+esc(t('toDate'))+'</span><input class="inp" name="to" type="date" value="'+esc(x.to||'')+'"></label>'+
+    '</div>'+
+    '<label class="f"><span>'+esc(t('idProof'))+'</span><input class="inp" name="idProof" value="'+esc(x.idProof||'')+'" placeholder="Aadhaar / rent agreement"></label>'+
+    '<label class="f"><span>'+esc(t('note'))+'</span><input class="inp" name="note" value="'+esc(x.note||'')+'"></label>'+
+    (isNew?'':ledgerHTML(ten))+
+    (isNew?'':'<button type="button" class="btn danger" data-act="tenant-del" data-id="'+ten.id+'">'+esc(t('del'))+'</button> '+
+            (ten.active?'<button type="button" class="btn" data-act="tenant-vacate" data-id="'+ten.id+'">'+esc(t('vacate'))+'</button>':''))+
+    '</form>';
+  openModal(isNew ? t('addTenant') : t('editTenant'), html, function(fd){
+    var data = {
+      name:String(fd.get('name')||'').trim(), phone:String(fd.get('phone')||'').trim(),
+      roomId:String(fd.get('roomId')||''), rent:num(fd.get('rent')),
+      deposit:num(fd.get('deposit')), from:String(fd.get('from')||''),
+      to:String(fd.get('to')||''), idProof:String(fd.get('idProof')||''), note:String(fd.get('note')||'')
+    };
+    if(!data.name || !data.roomId || !data.from) return false;
+    if(isNew){
+      DB.tenants.push(Object.assign({ id:uid(), active:true, vacatedOn:'' }, data));
+    } else {
+      Object.assign(ten, data);
+    }
+    saveDB(); render();
+  });
+}
+
+function paymentForm(tenId){
+  var list = DB.tenants.filter(function(x){ return x.active || tenantDueTotal(x) > 0.5; });
+  if(!list.length){ alert(t('emptyTenants')); return; }
+  var sel = tenId || (list[0] && list[0].id);
+  var mk = curMonth();
+
+  function opts(selected){
+    return list.map(function(x){
+      var r = roomById(x.roomId);
+      return '<option value="'+x.id+'"'+(selected===x.id?' selected':'')+'>'+esc(x.name)+' ( '+esc(t('roomOf'))+' '+esc(r?r.no:'—')+' )</option>';
+    }).join('');
+  }
+  var html = '<form id="mform">'+
+    '<label class="f"><span>'+esc(t('name'))+'</span><select class="inp" name="tenantId" id="payTenantSel">'+opts(sel)+'</select></label>'+
+    '<div class="two">'+
+    '<label class="f"><span>'+esc(t('payMonth'))+'</span><input class="inp" name="month" type="month" value="'+mk+'" required></label>'+
+    '<label class="f"><span>'+esc(t('paidNow'))+'</span><input class="inp" name="amount" type="number" inputmode="numeric" id="payAmt" required></label>'+
+    '</div>'+
+    '<div class="hint" id="payHint"></div>'+
+    '<div class="two">'+
+    '<label class="f"><span>'+esc(t('date'))+'</span><input class="inp" name="date" type="date" value="'+todayISO()+'" required></label>'+
+    '<label class="f"><span>'+esc(t('mode'))+'</span><select class="inp" name="mode">'+
+      ['cash','upi','online','cheque','card'].map(function(m){ return '<option value="'+m+'">'+esc(modeLabel(m))+'</option>'; }).join('')+
+    '</select></label></div>'+
+    '<label class="f"><span>'+esc(t('note'))+'</span><input class="inp" name="note" placeholder="UPI ref / receipt no."></label>'+
+    '</form>';
+
+  openModal(t('addPayment'), html, function(fd){
+    var data = {
+      tenantId:String(fd.get('tenantId')||''), month:String(fd.get('month')||mk),
+      amount:num(fd.get('amount')), date:String(fd.get('date')||todayISO()),
+      mode:String(fd.get('mode')||'cash'), note:String(fd.get('note')||'')
+    };
+    if(!data.tenantId || data.amount <= 0) return false;
+    DB.payments.push(Object.assign({ id:uid() }, data));
+    saveDB(); render();
+  });
+
+  // live hint
+  var selEl = document.getElementById('payTenantSel');
+  var mkEl = document.querySelector('#modalBody input[name="month"]');
+  var amtEl = document.getElementById('payAmt');
+  function refresh(){
+    var ten = tenantById(selEl.value);
+    if(!ten) return;
+    var due = tenantDue(ten, mkEl.value);
+    document.getElementById('payHint').textContent =
+      t('due') + ': ' + money(Math.max(0,due)) + ' · ' + t('rent') + ': ' + money(ten.rent);
+    if(!amtEl.value) amtEl.value = Math.max(0, Math.round(due)) || Math.round(num(ten.rent));
+  }
+  selEl.addEventListener('change', function(){ amtEl.value=''; refresh(); });
+  mkEl.addEventListener('change', function(){ amtEl.value=''; refresh(); });
+  refresh();
+}
+
+function expenseForm(){
+  var html = '<form id="mform">'+
+    '<div class="two">'+
+    '<label class="f"><span>'+esc(t('date'))+'</span><input class="inp" name="date" type="date" value="'+todayISO()+'" required></label>'+
+    '<label class="f"><span>'+esc(t('amount'))+'</span><input class="inp" name="amount" type="number" inputmode="numeric" required></label>'+
+    '</div>'+
+    '<label class="f"><span>'+esc(t('expenseCat'))+'</span><select class="inp" name="cat">'+
+      ['elec','water','repair','paint','salary','tax','net','other'].map(function(c){
+        return '<option value="'+c+'">'+esc(catLabel(c))+'</option>';
+      }).join('')+'</select></label>'+
+    '<label class="f"><span>'+esc(t('note'))+'</span><input class="inp" name="note" placeholder="'+esc(t('note'))+'"></label>'+
+    '</form>';
+  openModal(t('addExpense'), html, function(fd){
+    var amt = num(fd.get('amount'));
+    if(amt <= 0) return false;
+    DB.expenses.push({ id:uid(), date:String(fd.get('date')||todayISO()), cat:String(fd.get('cat')||'other'),
+                       amount:amt, note:String(fd.get('note')||'') });
+    saveDB(); render();
+  });
+}
+
+function bulkRentForm(){
+  var html = '<form id="mform">'+
+    '<label class="f"><span>'+esc(t('stdRent'))+'</span><input class="inp" name="rent" type="number" inputmode="numeric" required></label>'+
+    '<div class="hint">'+esc(t('bulkRent'))+'</div></form>';
+  openModal(t('bulkRent'), html, function(fd){
+    var v = num(fd.get('rent'));
+    DB.rooms.forEach(function(r){ if(!tenantOfRoom(r.id)) r.rent = v; });
+    saveDB(); render();
+  }, t('apply'));
+}
+
+function vacateForm(ten){
+  var html = '<form id="mform">'+
+    '<label class="f"><span>'+esc(t('vacateOn'))+'</span><input class="inp" name="on" type="date" value="'+todayISO()+'" required></label>'+
+    '<div class="hint">'+esc(ten.name)+' · '+esc(t('dueAll'))+': '+money(Math.max(0, tenantDueTotal(ten)))+'</div>'+
+    '</form>';
+  openModal(t('vacate'), html, function(fd){
+    ten.active = false;
+    ten.vacatedOn = String(fd.get('on')||todayISO());
+    saveDB(); render();
+  });
+}
+
+function csvDownload(rows, name){
+  var s = '\uFEFF' + rows.map(function(r){
+    return r.map(function(c){
+      var v = String(c == null ? '' : c);
+      return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g,'""') + '"' : v;
+    }).join(',');
+  }).join('\r\n');
+  downloadBlob(new Blob([s], { type:'text/csv;charset=utf-8' }), name);
+}
+function downloadBlob(blob, name){
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+function exportPayments(){
+  var rows = [['Date','Tenant','Room','RentMonth','Amount','Mode','Note']];
+  DB.payments.slice().sort(function(a,b){ return (a.date||'').localeCompare(b.date||''); }).forEach(function(p){
+    var tn = tenantById(p.tenantId), r = tn ? roomById(tn.roomId) : null;
+    rows.push([p.date, tn?tn.name:'', r?r.no:'', p.month, p.amount, p.mode, p.note||'']);
+  });
+  csvDownload(rows, 'payments-' + todayISO() + '.csv');
+}
+function exportExpenses(){
+  var rows = [['Date','Category','Amount','Note']];
+  DB.expenses.slice().sort(function(a,b){ return (a.date||'').localeCompare(b.date||''); }).forEach(function(e){
+    rows.push([e.date, catLabel(e.cat), e.amount, e.note||'']);
+  });
+  csvDownload(rows, 'expenses-' + todayISO() + '.csv');
+}
+function exportReport(){
+  var mk = UI.repMonth || curMonth();
+  var rows = [['Month', monthLabel(mk)], []];
+  rows.push(['Tenant','Room','Rent','Paid','Due']);
+  DB.tenants.forEach(function(x){
+    var r = roomById(x.roomId);
+    var exp = tenantExpected(x, mk), paid = tenantPaid(x, mk);
+    if(exp > 0) rows.push([x.name, r?r.no:'', exp, paid, Math.max(0, exp-paid)]);
+  });
+  rows.push([]);
+  rows.push(['Income', sumAmounts(paymentsInMonthByDate(mk))]);
+  rows.push(['Expenses', sumAmounts(expensesInMonth(mk))]);
+  rows.push(['Net', sumAmounts(paymentsInMonthByDate(mk)) - sumAmounts(expensesInMonth(mk))]);
+  csvDownload(rows, 'report-' + mk + '.csv');
+}
+
+/* ============================ events ============================ */
+document.addEventListener('click', function(e){
+  var el = e.target.closest('[data-act]');
+  if(!el) return;
+  var act = el.getAttribute('data-act');
+  var id = el.getAttribute('data-id');
+
+  if(act === 'tab'){ TAB = el.getAttribute('data-tab'); render(); window.scrollTo(0,0); return; }
+  if(act === 'modal-close'){ closeModal(); return; }
+  if(act === 'lang'){
+    LANG = (LANG === 'hi' ? 'en' : 'hi');
+    DB.settings.lang = LANG; saveDB(); render(); return;
+  }
+  if(act === 'lock'){
+    sessionStorage.removeItem(SESSION_KEY);
+    document.getElementById('app').hidden = true;
+    document.getElementById('lock').hidden = false;
+    showLock(); return;
+  }
+  if(act === 'room-new'){ roomForm(null); return; }
+  if(act === 'room-edit'){ roomForm(roomById(id)); return; }
+  if(act === 'room-del'){
+    if(!confirm(t('confirmDel'))) return;
+    if(tenantOfRoom(id)){ alert(t('occupied')+': '+t('vacate')); return; }
+    DB.rooms = DB.rooms.filter(function(r){ return r.id !== id; });
+    saveDB(); closeModal(); render(); return;
+  }
+  if(act === 'tenant-new'){ tenantForm(null, el.getAttribute('data-room')); return; }
+  if(act === 'tenant-edit'){ tenantForm(tenantById(id)); return; }
+  if(act === 'tenant-del'){
+    if(!confirm(t('confirmDel'))) return;
+    DB.tenants = DB.tenants.filter(function(x){ return x.id !== id; });
+    DB.payments = DB.payments.filter(function(p){ return p.tenantId !== id; });
+    saveDB(); closeModal(); render(); return;
+  }
+  if(act === 'tenant-vacate'){ vacateForm(tenantById(id)); return; }
+  if(act === 'pay-new'){ paymentForm(id || null); return; }
+  if(act === 'pay-del'){
+    if(!confirm(t('confirmDel'))) return;
+    DB.payments = DB.payments.filter(function(p){ return p.id !== id; });
+    saveDB(); render(); return;
+  }
+  if(act === 'exp-new'){ expenseForm(); return; }
+  if(act === 'exp-del'){
+    if(!confirm(t('confirmDel'))) return;
+    DB.expenses = DB.expenses.filter(function(x){ return x.id !== id; });
+    saveDB(); render(); return;
+  }
+  if(act === 'bulk-rent'){ bulkRentForm(); return; }
+  if(act === 'ten-filter'){ UI.tenFilter = el.getAttribute('data-v'); render(); return; }
+  if(act === 'csv-pay'){ exportPayments(); return; }
+  if(act === 'csv-exp'){ exportExpenses(); return; }
+  if(act === 'csv-rep'){ exportReport(); return; }
+  if(act === 'print'){ window.print(); return; }
+  if(act === 'pass-off'){
+    if(!confirm(t('removePass')+'?')) return;
+    DB.settings.pass = ''; DB.settings.passAlt = ''; DB.settings.noPass = true;
+    saveDB(); render(); return;
+  }
+  if(act === 'save-settings'){
+    var b = document.getElementById('setBuilding');
+    DB.settings.building = (b.value || '').trim() || 'Meri Building';
+    DB.settings.lang = LANG;
+    saveDB(); render(); return;
+  }
+  if(act === 'backup'){
+    var data = JSON.stringify(DB, null, 2);
+    downloadBlob(new Blob([data], { type:'application/json' }), 'room-rent-backup-' + todayISO() + '.json');
+    return;
+  }
+  if(act === 'restore'){ document.getElementById('restoreFile').click(); return; }
+  if(act === 'reset'){
+    if(!confirm(t('resetWarn'))) return;
+    if(!confirm(t('resetWarn'))) return;
+    localStorage.removeItem(LS); sessionStorage.removeItem(SESSION_KEY);
+    location.reload(); return;
+  }
+});
+
+document.addEventListener('change', function(e){
+  var el = e.target;
+  if(el.id === 'restoreFile'){
+    var f = el.files && el.files[0];
+    if(!f) return;
+    var rd = new FileReader();
+    rd.onload = function(){
+      try{
+        var d = JSON.parse(rd.result);
+        if(!d || !d.rooms) throw new Error('bad file');
+        if(!confirm(t('restoreHint'))) return;
+        DB = d;
+        DB.tenants = DB.tenants || []; DB.payments = DB.payments || []; DB.expenses = DB.expenses || [];
+        DB.settings = DB.settings || { pass:'', lang:'hi', building:'Meri Building' };
+        LANG = DB.settings.lang || 'hi';
+        saveDB(); render();
+        alert(t('saved'));
+      }catch(err){ alert('Error: ' + err.message); }
+    };
+    rd.readAsText(f);
+    el.value = '';
+    return;
+  }
+  var ch = el.getAttribute('data-ch');
+  if(!ch) return;
+  if(ch === 'lang'){
+    LANG = el.value; DB.settings.lang = LANG; saveDB(); render(); return;
+  }
+  if(ch === 'payMonth' || ch === 'payTenant' || ch === 'payMode'){
+    UI[ch] = el.value; render(); return;
+  }
+  if(ch === 'expMonth' || ch === 'expCat'){ UI[ch] = el.value; render(); return; }
+  if(ch === 'repMonth'){ UI.repMonth = el.value; render(); return; }
+});
+
+document.getElementById('modalBody').addEventListener('submit', function(e){
+  e.preventDefault();
+  if(!modalSubmit) return;
+  var fd = new FormData(e.target);
+  var keep = modalSubmit(fd, e.target);
+  if(keep !== false) closeModal();
+});
+document.getElementById('modal').addEventListener('click', function(e){
+  if(e.target.id === 'modal') closeModal();
+});
+document.addEventListener('click', function(e){
+  var b = e.target.closest('[data-pw]');
+  if(b){ pwToggle(b.getAttribute('data-pw'), b); }
+});
+
+/* password change form (delegated) */
+document.addEventListener('submit', function(e){
+  if(e.target && e.target.id === 'passForm'){
+    e.preventDefault();
+    var a = (document.getElementById('np1').value || '').trim();
+    var b = (document.getElementById('np2').value || '').trim();
+    if(a.length < 4){ alert(t('passShort')); return; }
+    if(a !== b){ alert(t('passMismatch')); return; }
+    storePass(a).then(function(){ alert(t('saved')); render(); });
+  }
+});
+
+/* ============================ lock screens ============================ */
+function diagLine(){
+  var st = storageAvailable() ? 'storage ok' : 'storage band';
+  var cx = (window.crypto && window.crypto.subtle && window.isSecureContext) ? 'sha' : 'fallback';
+  var te = (typeof TextEncoder !== 'undefined') ? 'te ok' : 'te nahi';
+  return BUILD + ' · ' + st + ' · ' + cx + ' · ' + te;
+}
+function screenErr(msg){
+  var box = document.getElementById('suErr') || document.getElementById('lkErr') || document.getElementById('rcErr');
+  if(!box){
+    var lb = document.getElementById('lockBody');
+    if(!lb) return;
+    box = document.createElement('div');
+    box.className = 'err';
+    box.id = 'suErr';
+    lb.appendChild(box);
+  }
+  box.textContent = msg;
+  box.hidden = false;
+}
+function clearScreenErr(){
+  ['suErr','lkErr','rcErr'].forEach(function(id){
+    var el = document.getElementById(id);
+    if(el){ el.hidden = true; el.textContent = ''; }
+  });
+}
+window.addEventListener('error', function(ev){
+  if(document.getElementById('lock').hidden) return;
+  screenErr(t('errGeneric') + ' ' + (ev && ev.message ? ev.message : 'error'));
+});
+window.addEventListener('unhandledrejection', function(ev){
+  if(document.getElementById('lock').hidden) return;
+  var m = ev && ev.reason ? (ev.reason.message || String(ev.reason)) : 'error';
+  screenErr(t('errGeneric') + ' ' + m);
+});
+
+function pwRow(id, label){
+  return '<label class="f"><span>'+esc(label)+'</span>'+
+    '<div style="display:flex;gap:6px">'+
+    '<input class="inp" type="password" id="'+id+'" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">'+
+    '<button type="button" class="btn sm" data-pw="'+id+'">'+esc(t('showPass'))+'</button>'+
+    '</div></label>';
+}
+function pwToggle(id, btn){
+  var inp = document.getElementById(id);
+  if(!inp) return;
+  var showing = inp.type === 'text';
+  inp.type = showing ? 'password' : 'text';
+  if(btn) btn.textContent = showing ? t('showPass') : t('hidePass');
+}
+function busy(btn, on){
+  if(!btn) return;
+  if(on){ btn.setAttribute('data-label', btn.textContent); btn.textContent = t('working'); btn.disabled = true; }
+  else { if(btn.getAttribute('data-label')) btn.textContent = btn.getAttribute('data-label'); btn.disabled = false; }
+}
+function diagHTML(){
+  return '<div style="text-align:center;color:#98a2b3;font-size:10.5px;margin-top:14px">'+esc(t('diag'))+': '+esc(diagLine())+'</div>';
+}
+
+function showSetup(){
+  document.getElementById('app').hidden = true;
+  var lock = document.getElementById('lock'); lock.hidden = false;
+  var noStore = !storageAvailable();
+  document.getElementById('lockBody').innerHTML =
+    '<h1>'+esc(t('setupTitle'))+'</h1><p class="sub">'+esc(t('setupSub'))+'</p>'+
+    (noStore ? '<div class="err">'+esc(t('storageWarn'))+'</div>' : '')+
+    '<label class="f"><span>'+esc(t('buildingName'))+'</span><input class="inp" id="suB" placeholder="Meri Building"></label>'+
+    pwRow('suP1', t('password')) +
+    pwRow('suP2', t('confirmPass')) +
+    '<div class="hint" style="margin:-4px 0 10px">'+esc(t('passTrimHint'))+'</div>'+
+    '<div class="err" id="suErr" hidden></div>'+
+    '<button class="btn pri" style="width:100%;justify-content:center;padding:11px" id="suBtn">'+esc(t('createApp'))+'</button>'+
+    '<div style="text-align:center;margin-top:10px">'+
+    '<button class="btn sm" id="suSkip" style="border:0;background:none;color:#0f766e;font-weight:700">'+esc(t('skipPass'))+'</button></div>'+
+    diagHTML();
+  var go = function(){
+    var btn = document.getElementById('suBtn');
+    try{
+      clearScreenErr();
+      var b = (document.getElementById('suB').value || '').trim() || 'Meri Building';
+      var p1 = (document.getElementById('suP1').value || '').trim();
+      var p2 = (document.getElementById('suP2').value || '').trim();
+      if(p1.length < 4){ screenErr(t('passShort')); return; }
+      if(p1 !== p2){ screenErr(t('passMismatch')); return; }
+      busy(btn, true);
+      DB = defaultDB(b);
+      DB.settings.lang = LANG;
+      storePass(p1).then(function(){
+        try{ sessionStorage.setItem(SESSION_KEY, '1'); }catch(e){}
+        startApp();
+      })['catch'](function(err){
+        busy(btn, false);
+        screenErr(t('errGeneric') + ' ' + (err && err.message ? err.message : err));
+      });
+    }catch(err){
+      busy(btn, false);
+      screenErr(t('errGeneric') + ' ' + (err && err.message ? err.message : err));
+    }
+  };
+  document.getElementById('suBtn').onclick = go;
+  document.getElementById('suSkip').onclick = function(){
+    try{
+      var b = (document.getElementById('suB').value || '').trim() || 'Meri Building';
+      DB = defaultDB(b);
+      DB.settings.lang = LANG;
+      DB.settings.pass = ''; DB.settings.passAlt = ''; DB.settings.noPass = true;
+      saveDB();
+      try{ sessionStorage.setItem(SESSION_KEY, '1'); }catch(e){}
+      startApp();
+    }catch(err){ screenErr(t('errGeneric') + ' ' + err.message); }
+  };
+  ['suP1','suP2'].forEach(function(id){
+    var el = document.getElementById(id);
+    if(el) el.addEventListener('keydown', function(e){ if(e.key === 'Enter') go(); });
+  });
+}
+
+function showLock(){
+  var lock = document.getElementById('lock'); lock.hidden = false;
+  var noStore = !storageAvailable();
+  document.getElementById('lockBody').innerHTML =
+    '<h1>'+esc(DB.settings.building || t('app'))+'</h1><p class="sub">'+esc(t('lockSub'))+'</p>'+
+    (noStore ? '<div class="err">'+esc(t('storageWarn'))+'</div>' : '')+
+    pwRow('lkP', t('password')) +
+    '<div class="err" id="lkErr" hidden></div>'+
+    '<button class="btn pri" style="width:100%;justify-content:center;padding:11px" id="lkBtn">'+esc(t('unlockBtn'))+'</button>'+
+    '<div style="text-align:center;margin-top:10px">'+
+    '<button class="btn sm" id="forgotBtn" style="border:0;background:none;color:#0f766e;font-weight:700">'+esc(t('forgot'))+'</button>'+
+    '</div>' + diagHTML();
+  var go = function(){
+    var btn = document.getElementById('lkBtn');
+    try{
+      clearScreenErr();
+      var v = (document.getElementById('lkP').value || '').trim();
+      if(!v){ screenErr(t('passShort')); return; }
+      busy(btn, true);
+      verifyPass(v).then(function(res){
+        if(res.ok){
+          try{ storePass(res.clean); }catch(e){}
+          try{ sessionStorage.setItem(SESSION_KEY, '1'); }catch(err){}
+          startApp();
+        } else {
+          busy(btn, false);
+          screenErr(t('wrongPass'));
+        }
+      })['catch'](function(err){
+        busy(btn, false);
+        screenErr(t('errGeneric') + ' ' + (err && err.message ? err.message : err));
+      });
+    }catch(err){
+      busy(btn, false);
+      screenErr(t('errGeneric') + ' ' + (err && err.message ? err.message : err));
+    }
+  };
+  document.getElementById('lkBtn').onclick = go;
+  document.getElementById('forgotBtn').onclick = showRecover;
+  var inp = document.getElementById('lkP');
+  if(inp) inp.addEventListener('keydown', function(ev){ if(ev.key === 'Enter') go(); });
+}
+
+function showRecover(){
+  var lock = document.getElementById('lock'); lock.hidden = false;
+  document.getElementById('lockBody').innerHTML =
+    '<h1>'+esc(t('forgotTitle'))+'</h1><p class="sub">'+esc(t('forgotText'))+'</p>'+
+    pwRow('rcP1', t('newPass')) +
+    pwRow('rcP2', t('confirmPass')) +
+    '<div class="err" id="rcErr" hidden></div>'+
+    '<button class="btn pri" style="width:100%;justify-content:center;padding:11px" id="rcBtn">'+esc(t('setNewPass'))+'</button>'+
+    '<div class="row" style="margin-top:10px;justify-content:space-between">'+
+    '<button class="btn sm" id="rcBack">'+esc(t('back'))+'</button>'+
+    '<button class="btn sm" id="rcNoPass">'+esc(t('removePass'))+'</button>'+
+    '</div>'+
+    '<div class="row" style="margin-top:8px;justify-content:center">'+
+    '<button class="btn sm danger" id="rcErase">'+esc(t('eraseAll'))+'</button></div>'+
+    diagHTML();
+  var go = function(){
+    var btn = document.getElementById('rcBtn');
+    try{
+      clearScreenErr();
+      var a = (document.getElementById('rcP1').value || '').trim();
+      var b = (document.getElementById('rcP2').value || '').trim();
+      if(a.length < 4){ screenErr(t('passShort')); return; }
+      if(a !== b){ screenErr(t('passMismatch')); return; }
+      busy(btn, true);
+      DB.settings.noPass = false;
+      storePass(a).then(function(){
+        try{ sessionStorage.setItem(SESSION_KEY, '1'); }catch(e){}
+        startApp();
+      })['catch'](function(err){
+        busy(btn, false);
+        screenErr(t('errGeneric') + ' ' + (err && err.message ? err.message : err));
+      });
+    }catch(err){
+      busy(btn, false);
+      screenErr(t('errGeneric') + ' ' + (err && err.message ? err.message : err));
+    }
+  };
+  document.getElementById('rcBtn').onclick = go;
+  document.getElementById('rcBack').onclick = showLock;
+  document.getElementById('rcNoPass').onclick = function(){
+    DB.settings.pass = ''; DB.settings.passAlt = ''; DB.settings.noPass = true;
+    saveDB();
+    try{ sessionStorage.setItem(SESSION_KEY, '1'); }catch(e){}
+    startApp();
+  };
+  document.getElementById('rcErase').onclick = function(){
+    if(!confirm(t('resetWarn'))) return;
+    if(!confirm(t('resetWarn'))) return;
+    try{ localStorage.removeItem(LS); sessionStorage.removeItem(SESSION_KEY); }catch(e){}
+    location.reload();
+  };
+  ['rcP1','rcP2'].forEach(function(id){
+    var el = document.getElementById(id);
+    if(el) el.addEventListener('keydown', function(e){ if(e.key === 'Enter') go(); });
+  });
+}
+
+function startApp(){
+  document.getElementById('lock').hidden = true;
+  document.getElementById('app').hidden = false;
+  LANG = DB.settings.lang || 'hi';
+  if(!storageAvailable()) showStorageWarn();
+  render();
+}
+
+/* ============================ boot ============================ */
+function boot(){
+  DB = loadDB();
+  if(!DB){ LANG = 'hi'; showSetup(); return; }
+  LANG = DB.settings.lang || 'hi';
+  if(!DB.settings.pass){
+    if(DB.settings.noPass){ startApp(); return; }
+    showSetup(); return;
+  }
+  if(sessionStorage.getItem(SESSION_KEY) === '1'){ startApp(); }
+  else { showLock(); }
+}
+boot();
+
+})();
+</script>
+<script>
+/* PWA: install + offline */
+(function(){
+  var isFile = location.protocol === 'file:';
+  var btn = document.getElementById('installBtn');
+  var prompt = null;
+  var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+  var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone;
+
+  function showInstall(text){
+    if(!btn) return;
+    btn.textContent = text || 'Install';
+    btn.hidden = false;
+  }
+
+  window.addEventListener('beforeinstallprompt', function(e){
+    e.preventDefault();
+    prompt = e;
+    showInstall('Install');
+  });
+
+  window.addEventListener('appinstalled', function(){
+    prompt = null;
+    if(btn) btn.hidden = true;
+  });
+
+  if(isIOS && !standalone && !isFile) showInstall('Install');
+
+  if(btn) btn.addEventListener('click', function(){
+    if(prompt){
+      prompt.prompt();
+      prompt.userChoice.then(function(){ prompt = null; btn.hidden = true; }).catch(function(){});
+      return;
+    }
+    if(isIOS){
+      alert('iPhone par: neeche Share (□↑) button dabaiye → "Add to Home Screen" chunein. Bas, icon ban jayega.');
+      return;
+    }
+    alert('Chrome me: upar right ke 3 dots (⋮) → "Install app" ya "Add to Home screen" chunein.');
+  });
+
+  if('serviceWorker' in navigator && !isFile){
+    window.addEventListener('load', function(){
+      navigator.serviceWorker.register('sw.js').catch(function(){});
+    });
+  }
+})();
+</script>
+</body>
+</html>

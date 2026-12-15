@@ -1,0 +1,30 @@
+ROOM RENT MANAGER - GitHub par daalne ke steps
+==============================================
+
+Is folder me 7 files hain. Inhe GitHub par upload karna hai.
+
+1. github.com -> apna repo "room-rent-manager" kholein
+2. "Add file" -> "Upload files"
+3. Is folder ki SAARI 7 files select karein:
+     index.html
+     manifest.json
+     sw.js
+     icon-192.png
+     icon-512.png
+     icon-maskable-512.png
+     apple-touch-icon.png
+4. Neeche "Commit changes" dabaiye
+5. Repo me Settings -> Pages
+6. Branch: main | Folder: / (root) -> Save
+7. 1-2 minute baad link taiyar:
+     https://keshavjangid7229-spec.github.io/room-rent-manager/
+
+INSTALL
+-------
+Android (Chrome): link kholein -> "Install" button ya menu (3 dots) -> "Install app"
+iPhone (Safari):  link kholein -> Share -> "Add to Home Screen"
+
+DHYAN
+-----
+- Har phone ka data usi phone me rehta hai (server par nahi jata).
+- Phone badalne se pehle Setting -> Backup download karein.
