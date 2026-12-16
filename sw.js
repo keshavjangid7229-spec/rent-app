@@ -1,5 +1,7 @@
-/* Room Rent Manager - offline service worker */
-var CACHE = 'rrm-v2.1.0-1';
+/* Room Rent Manager - service worker (v2.2.0)
+   HTML hamesha network se laata hai (taaki update turant dikhe),
+   baaki files cache se — offline bhi chalta hai. */
+var CACHE = 'rrm-v2.3.0-1';
 var ASSETS = [
   './',
   './index.html',
@@ -31,6 +33,23 @@ self.addEventListener('activate', function(e){
 self.addEventListener('fetch', function(e){
   var req = e.request;
   if(req.method !== 'GET' || req.url.indexOf('http') !== 0) return;
+
+  var accept = req.headers.get('accept') || '';
+  var isHTML = req.mode === 'navigate' || accept.indexOf('text/html') >= 0;
+
+  if(isHTML){
+    e.respondWith(
+      fetch(req, {cache:'no-store'}).then(function(res){
+        var copy = res.clone();
+        caches.open(CACHE).then(function(c){ c.put('./index.html', copy); }).catch(function(){});
+        return res;
+      }).catch(function(){
+        return caches.match('./index.html');
+      })
+    );
+    return;
+  }
+
   e.respondWith(
     caches.match(req, {ignoreSearch:true}).then(function(hit){
       if(hit) return hit;
@@ -38,8 +57,6 @@ self.addEventListener('fetch', function(e){
         var copy = res.clone();
         caches.open(CACHE).then(function(c){ c.put(req, copy); }).catch(function(){});
         return res;
-      }).catch(function(){
-        return caches.match('./index.html');
       });
     })
   );

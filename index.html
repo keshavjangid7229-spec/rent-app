@@ -200,7 +200,7 @@ label.f span{display:block;font-size:12px;font-weight:650;color:#475467;margin-b
 (function(){
 'use strict';
 
-var BUILD = 'v2.1.0';
+var BUILD = 'v2.3.0';
 var BUILT_AT = '15-12-2026';
 var LS = 'rrm_v1';
 var SESSION_KEY = 'rrm_unlocked';
@@ -282,7 +282,11 @@ var I18N = {
     peopleInRoom:'इस कमरे में', email:'ईमेल', aadhar:'आधार नंबर', aadharPhoto:'आधार कार्ड की फोटो',
     photoPick:'फोटो चुनें', photoRemove:'फोटो हटाएँ', photoBig:'फोटो', photoSaved:'फोटो जुड़ गई',
     photosNotSynced:'फोटो क्लाउड पर नहीं भेजी गई (साइज़ बड़ा) — बाकी डेटा भेज दिया गया।',
-    personDetails:'व्यक्ति की पूरी जानकारी', viewPhoto:'फोटो देखें', noPhoto:'कोई फोटो नहीं'
+    appUpdate:'ऐप अपडेट', appUpdateBtn:'नया वर्ज़न जाँचें / अपडेट करें',
+    appUpdateHint:'अगर पुराना वर्ज़न दिख रहा है तो यह बटन दबाइए — ऐप नया वर्ज़न लाकर फिर से खुल जाएगा। आपका डेटा सुरक्षित रहता है।',
+    personDetails:'व्यक्ति की पूरी जानकारी', viewPhoto:'फोटो देखें', noPhoto:'कोई फोटो नहीं',
+    roomBillSection:'इस कमरे का बिल (इस महीने) — तीनों अलग-अलग सेव होंगे',
+    billSplitNote:'ये बिल पूरे कमरे का है और कमरे के सभी लोगों में बराबर बँट जाएगा। खाली छोड़ दें तो कुछ नहीं जुड़ेगा।'
   },
   en: {
     app:'Room Rent Manager',
@@ -359,7 +363,11 @@ var I18N = {
     peopleInRoom:'In this room', email:'Email', aadhar:'Aadhaar number', aadharPhoto:'Aadhaar card photo',
     photoPick:'Choose photo', photoRemove:'Remove photo', photoBig:'Photo', photoSaved:'Photo added',
     photosNotSynced:'Photos not sent to cloud (too large) — the rest of the data was sent.',
-    personDetails:'Full person details', viewPhoto:'View photo', noPhoto:'No photo'
+    appUpdate:'App update', appUpdateBtn:'Check for new version / update',
+    appUpdateHint:'If an old version is showing, press this button — the app will fetch the new version and reload. Your data stays safe.',
+    personDetails:'Full person details', viewPhoto:'View photo', noPhoto:'No photo',
+    roomBillSection:"This room's bills (this month) - each saved separately",
+    billSplitNote:'These bills belong to the whole room and are split equally among everyone in it. Leave blank to skip.'
   }
 };
 
@@ -934,6 +942,30 @@ function roomDetail(roomId){
   openModal(t('roomOf')+' '+r.no, h, null, null, true);
 }
 
+function roomBillVal(roomId, type, mk){
+  var b = (DB.bills || []).filter(function(z){
+    return z.roomId === roomId && z.month === (mk || curMonth()) && z.type === type;
+  })[0];
+  return b ? b.amount : '';
+}
+function saveRoomBills(roomId, mk, vals){
+  ['elec','water','maint'].forEach(function(ty){
+    var raw = vals[ty];
+    var has = (raw !== null && raw !== undefined && String(raw).trim() !== '');
+    var amt = num(raw);
+    var existing = (DB.bills || []).filter(function(b){
+      return b.roomId === roomId && b.month === mk && b.type === ty;
+    })[0];
+    if(has && amt > 0){
+      if(existing){ existing.amount = amt; existing.split = true; }
+      else DB.bills.push({ id:uid(), roomId:roomId, month:mk, type:ty, amount:amt,
+                           split:true, note:'', date:todayISO() });
+    } else if(has && amt === 0 && existing){
+      DB.bills = DB.bills.filter(function(b){ return b !== existing; });
+    }
+  });
+}
+
 function billForm(bill, roomId){
   var isNew = !bill;
   var b = bill || { roomId: roomId || (roomsSorted()[0] || {}).id || '', month: curMonth(),
@@ -1275,6 +1307,11 @@ function viewSettings(){
     '<input type="file" id="restoreFile" accept="application/json,.json" hidden>'+
     '</div></div>';
 
+  h += '<div class="sec"><div class="sechead"><h3>'+esc(t('appUpdate'))+'</h3></div>'+
+    '<div class="card" style="padding:14px">'+
+    '<div class="hint" style="margin:0 0 10px">'+esc(t('appUpdateHint'))+'</div>'+
+    '<button class="btn pri" data-act="force-update">'+esc(t('appUpdateBtn'))+'</button></div></div>';
+
   h += '<div class="sec"><div class="card" style="padding:14px">'+
     '<div class="row" style="justify-content:space-between">'+
     '<div><b style="color:#b42318">'+esc(t('reset'))+'</b></div>'+
@@ -1348,6 +1385,14 @@ function tenantForm(ten, roomId){
     '<label class="f"><span>'+esc(t('fromDate'))+'</span><input class="inp" name="from" type="date" value="'+esc(x.from||todayISO())+'" required></label>'+
     '<label class="f"><span>'+esc(t('toDate'))+'</span><input class="inp" name="to" type="date" value="'+esc(x.to||'')+'"></label>'+
     '</div>'+
+    '<div class="card" style="padding:11px;margin:0 0 12px;background:#f6fbfa;border-color:#cbe7e2">'+
+    '<div style="font-size:12px;font-weight:700;color:#0b5d57;margin-bottom:8px">'+esc(t('roomBillSection'))+' · '+esc(monthLabel(curMonth()))+'</div>'+
+    '<div class="two">'+
+    '<label class="f" style="margin-bottom:8px"><span>'+esc(t('billElec'))+'</span><input class="inp" name="bElec" type="number" inputmode="decimal" value="'+esc(roomBillVal(x.roomId,'elec'))+'" placeholder="0"></label>'+
+    '<label class="f" style="margin-bottom:8px"><span>'+esc(t('billWater'))+'</span><input class="inp" name="bWater" type="number" inputmode="decimal" value="'+esc(roomBillVal(x.roomId,'water'))+'" placeholder="0"></label>'+
+    '</div>'+
+    '<label class="f" style="margin-bottom:6px"><span>'+esc(t('billMaint'))+'</span><input class="inp" name="bMaint" type="number" inputmode="decimal" value="'+esc(roomBillVal(x.roomId,'maint'))+'" placeholder="0"></label>'+
+    '<div class="hint" style="margin:0">'+esc(t('billSplitNote'))+'</div></div>'+
     '<div class="two">'+
     '<label class="f"><span>'+esc(t('email'))+'</span><input class="inp" name="email" type="email" inputmode="email" value="'+esc(x.email||'')+'" autocapitalize="off" autocorrect="off"></label>'+
     '<label class="f"><span>'+esc(t('aadhar'))+'</span><input class="inp" name="aadhar" inputmode="numeric" value="'+esc(x.aadhar||'')+'" placeholder="XXXX XXXX XXXX"></label>'+
@@ -1376,6 +1421,9 @@ function tenantForm(ten, roomId){
     } else {
       Object.assign(ten, data);
     }
+    saveRoomBills(data.roomId, curMonth(), {
+      elec: fd.get('bElec'), water: fd.get('bWater'), maint: fd.get('bMaint')
+    });
     saveDB(); render();
   });
 
@@ -1798,6 +1846,25 @@ document.addEventListener('click', function(e){
     DB.bills = (DB.bills||[]).filter(function(b){ return b.id !== id; });
     saveDB(); closeModal(); render(); return;
   }
+  if(act === 'force-update'){
+    var jobs = [];
+    try{
+      if('serviceWorker' in navigator){
+        jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){
+          return Promise.all(rs.map(function(r){ return r.unregister(); }));
+        }));
+      }
+    }catch(e){}
+    try{
+      if(window.caches) jobs.push(caches.keys().then(function(ks){
+        return Promise.all(ks.map(function(k){ return caches.delete(k); }));
+      }));
+    }catch(e){}
+    Promise.all(jobs).then(function(){
+      location.reload(true);
+    }).catch(function(){ location.reload(); });
+    return;
+  }
   if(act === 'cloud-signin'){ cloudSignIn(); return; }
   if(act === 'cloud-push'){ cloudPush().catch(function(e){ cloudSetStatus(t('cloudErr')+' '+e.message, true); }); return; }
   if(act === 'cloud-pull'){
@@ -2208,8 +2275,15 @@ boot();
   });
 
   if('serviceWorker' in navigator && !isFile){
+    var hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', function(){
+      if(!hadController){ hadController = true; return; }
+      location.reload();
+    });
     window.addEventListener('load', function(){
-      navigator.serviceWorker.register('sw.js').catch(function(){});
+      navigator.serviceWorker.register('sw.js', { updateViaCache:'none' }).then(function(reg){
+        try{ reg.update(); }catch(e){}
+      }).catch(function(){});
     });
   }
 })();
